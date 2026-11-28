@@ -6,6 +6,8 @@ All forms, visible text, and element attributes are masked in replay. Autocaptur
 
 ## Environment
 
+Meta Pixel `1466510308227580` is configured with `NEXT_PUBLIC_META_PIXEL_ID`. Its shared client sends `PageView` after Silktide Marketing consent on the home, collection, product and standalone After Hours pages. Withdrawal pauses the pixel and removes its attribution cookies. No unconditional noscript image is included because it would bypass consent. Existing server Purchase tracking is separate from these pageviews.
+
 Set `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` and `NEXT_PUBLIC_POSTHOG_HOST` (EU default: `https://eu.i.posthog.com`). Confirmed purchases are captured from the order confirmation page only after Silktide restores granted Analytics consent.
 
 ## Event taxonomy

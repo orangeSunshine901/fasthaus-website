@@ -3,7 +3,8 @@ import { analyticsEvents, type AnalyticsEvent, type AnalyticsProperties } from "
 import { capture, setAnalyticsConsent } from "./client";
 import { posthogConfig } from "./posthog-config";
 import { initializeSilktide } from "../consent/config";
-import { readSilktideAnalyticsConsent } from "../consent/silktide";
+import { readSilktideAnalyticsConsent, readSilktideMarketingConsent } from "../consent/silktide";
+import { revokeMetaConsent, suspendMetaPixel, trackMetaPageView } from "./meta-client";
 
 const token = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
 let initialized = false;
@@ -11,6 +12,11 @@ let granted = false;
 const allowedEvents = new Set<string>(Object.values(analyticsEvents).filter((event) => event.startsWith("after_hours_")));
 
 function applyConsent() {
+  const marketing = readSilktideMarketingConsent();
+  if (marketing === "granted") trackMetaPageView();
+  else if (marketing === "denied") revokeMetaConsent();
+  else suspendMetaPixel();
+
   const next = readSilktideAnalyticsConsent() === "granted";
   if (next === granted) return;
   granted = next;

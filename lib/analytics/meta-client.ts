@@ -23,7 +23,7 @@ let lastPageView: string | null = null;
 const SCRIPT_ID = "fasthaus-meta-pixel";
 
 export function isStorefrontMetaPage(pathname: string): boolean {
-  return pathname === "/" || /^\/(?:collection(?:\/[^/]+)?|product\/[^/]+)\/?$/.test(pathname);
+  return pathname === "/" || /^\/(?:after-hours|collection(?:\/[^/]+)?|product\/[^/]+)\/?$/.test(pathname);
 }
 
 export function metaPixelId(): string | null {
