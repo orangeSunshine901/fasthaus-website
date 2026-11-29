@@ -20,7 +20,7 @@ const details = [
     icon: MessageCircle,
     label: "WhatsApp",
     value: "+971 50 795 8591",
-    href: "https://wa.me/971527391317",
+    href: "https://wa.me/971507958591",
   },
   {
     icon: AtSign,
