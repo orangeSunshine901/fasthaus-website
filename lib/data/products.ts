@@ -606,6 +606,12 @@ export const PRODUCTS: Product[] = [
             uiTheme: "dark",
           },
           {
+            src: "/pearl-lamp/hamrah-cobalt-blue-sunset.webp",
+            mobileSrc: "/pearl-lamp/hamrah-cobalt-blue-sunset-mobile.webp",
+            unoptimized: true,
+            uiTheme: "light",
+          },
+          {
             src: "/pearl-lamp/hamrah-cobalt-blue-lit-detail.webp",
             mobileSrc: "/pearl-lamp/hamrah-cobalt-blue-lit-detail-mobile.webp",
             unoptimized: true,
