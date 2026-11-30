@@ -27,7 +27,7 @@ test("pink weave gets a New collection card linked to its canonical Nasaq varian
   assert.equal(new Set(PRODUCTS.flatMap((p) => p.variants.map((v) => v.id))).size,
     PRODUCTS.flatMap((p) => p.variants).length);
   assert.equal(getVariantGalleryImages(variant)[0].src, variant.mainImage);
-  assert.equal(variant.images.length, 6);
+  assert.equal(variant.images.length, 7);
   for (const image of variant.images) {
     assert.notEqual(image.unoptimized, true);
     for (const src of [image.src, image.mobileSrc!]) {
@@ -64,6 +64,7 @@ test("Pink Weave placements keep each approved desktop/mobile composition togeth
       `${prefix}lifestyle-${scene}-16x9-2560x1440.webp`,
       `${prefix}lifestyle-${scene}-3x4-1080x1440.webp`,
     ]),
+    [`${prefix}shade-texture.webp`, `${prefix}shade-texture-mobile.webp`],
   ]);
 });
 

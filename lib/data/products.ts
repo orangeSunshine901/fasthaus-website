@@ -132,6 +132,12 @@ export const PRODUCTS: Product[] = [
             mobileSrc: "/stack-lamp/stack-lamp-blue-lifestyle.png",
             uiTheme: "light",
           },
+          {
+            src: "/stack-lamp/nasaq-cobalt-blue-red-light.webp",
+            mobileSrc: "/stack-lamp/nasaq-cobalt-blue-red-light-mobile.webp",
+            unoptimized: true,
+            uiTheme: "dark",
+          },
         ],
       },
       {
@@ -162,6 +168,12 @@ export const PRODUCTS: Product[] = [
           },
           { src: "/stack-lamp/stack-lamp-orange-lifestyle-1.png", uiTheme: "dark" },
           { src: "/stack-lamp/stack-lamp-orange-lifestyle.png", uiTheme: "dark" },
+          {
+            src: "/stack-lamp/nasaq-tangerine-duo.webp",
+            mobileSrc: "/stack-lamp/nasaq-tangerine-duo-mobile.webp",
+            unoptimized: true,
+            uiTheme: "light",
+          },
         ],
       },
       {
@@ -266,6 +278,11 @@ export const PRODUCTS: Product[] = [
             src: "/stack-lamp/nasaq-pink-weave/nasaq-pink-weave-lifestyle-room-portrait-16x9-2560x1440.webp",
             mobileSrc:
               "/stack-lamp/nasaq-pink-weave/nasaq-pink-weave-lifestyle-room-portrait-3x4-1080x1440.webp",
+            uiTheme: "light",
+          },
+          {
+            src: "/stack-lamp/nasaq-pink-weave/nasaq-pink-weave-shade-texture.webp",
+            mobileSrc: "/stack-lamp/nasaq-pink-weave/nasaq-pink-weave-shade-texture-mobile.webp",
             uiTheme: "light",
           },
         ],
@@ -421,6 +438,12 @@ export const PRODUCTS: Product[] = [
             mobileSrc: "/flute-lamp/flute-red-close-up.png",
             uiTheme: "dark",
           },
+          {
+            src: "/flute-lamp/nujaj-cherry-red-alcove.webp",
+            mobileSrc: "/flute-lamp/nujaj-cherry-red-alcove-mobile.webp",
+            unoptimized: true,
+            uiTheme: "dark",
+          },
         ],
       },
       {
@@ -455,6 +478,12 @@ export const PRODUCTS: Product[] = [
           { src: "/flute-lamp/flute-clear-lifestyle-shot-dark-2.png", uiTheme: "light" },
           { src: "/flute-lamp/flute-clear-lifestyle-shot-dark-1.png", uiTheme: "light" },
           { src: "/flute-lamp/flute-clear-lifestyle-shot-dark.png", uiTheme: "light" },
+          {
+            src: "/flute-lamp/nujaj-clear-bulb-detail.webp",
+            mobileSrc: "/flute-lamp/nujaj-clear-bulb-detail-mobile.webp",
+            unoptimized: true,
+            uiTheme: "light",
+          },
         ],
       },
     ],
@@ -575,6 +604,12 @@ export const PRODUCTS: Product[] = [
             src: "/pearl-lamp/pearl-lamp-blue-on-product.png",
             mobileSrc: "/pearl-lamp/pearl-lamp-blue-on-product-mobile.png",
             uiTheme: "dark",
+          },
+          {
+            src: "/pearl-lamp/hamrah-cobalt-blue-lit-detail.webp",
+            mobileSrc: "/pearl-lamp/hamrah-cobalt-blue-lit-detail-mobile.webp",
+            unoptimized: true,
+            uiTheme: "light",
           },
         ],
       },
@@ -720,6 +755,12 @@ export const PRODUCTS: Product[] = [
             mobileSrc: "/mushroom-lamp/mushroom-lamp-orange-on-product-mobile.png",
             uiTheme: "dark",
           },
+          {
+            src: "/mushroom-lamp/kasane-tangerine-shade-angle.webp",
+            mobileSrc: "/mushroom-lamp/kasane-tangerine-shade-angle-mobile.webp",
+            unoptimized: true,
+            uiTheme: "light",
+          },
         ],
       },
       {
@@ -779,6 +820,12 @@ export const PRODUCTS: Product[] = [
           { src: "/mushroom-lamp/kasane-lamp-black-lifestyle-shot.png", uiTheme: "dark" },
           { src: "/mushroom-lamp/kasane-lamp-black-interaction-shot.png", uiTheme: "light" },
           { src: "/mushroom-lamp/kasane-lamp-black-detail-shot.png", uiTheme: "dark" },
+          {
+            src: "/mushroom-lamp/kasane-black-reading-light.webp",
+            mobileSrc: "/mushroom-lamp/kasane-black-reading-light-mobile.webp",
+            unoptimized: true,
+            uiTheme: "light",
+          },
         ],
       },
     ],
