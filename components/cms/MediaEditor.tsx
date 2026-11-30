@@ -113,6 +113,10 @@ export default function MediaEditor({ products, rows }: { products: Product[]; r
   const variant = product.variants.find((item) => item.id === variantId)!;
   const draft = drafts[variantId];
   const media = draft.media;
+  const cataloguePhotos = variant.images.filter(
+    (image) => !media.images.some((galleryImage) => galleryImage.src === image.src)
+  );
+  const galleryLocked = !!busy || media.images.length >= 30;
   const dirty = changed(draft);
   const anyDirty = Object.values(drafts).some(changed);
 
@@ -434,11 +438,32 @@ export default function MediaEditor({ products, rows }: { products: Product[]; r
                   Drag to reorder or use the arrows. The first photo opens the gallery.
                 </p>
               </div>
-              <UploadImage
-                label="Add photo"
-                disabled={!!busy || media.images.length >= 30}
-                onUpload={(file) => void upload(file, "gallery")}
-              />
+              <div className="flex flex-wrap items-center gap-2">
+                {cataloguePhotos.length > 0 && (
+                  <select
+                    aria-label="Add a catalogue photo"
+                    className={button}
+                    disabled={galleryLocked}
+                    value=""
+                    onChange={(event) => {
+                      const photo = cataloguePhotos.find(({ src }) => src === event.currentTarget.value);
+                      if (photo) update({ ...media, images: [...media.images, photo] });
+                    }}
+                  >
+                    <option value="" disabled>Add from catalogue</option>
+                    {cataloguePhotos.map(({ src }) => (
+                      <option key={src} value={src}>
+                        {src.split("/").at(-1)?.replace(/\.[^.]+$/, "").replaceAll("-", " ")}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                <UploadImage
+                  label="Add photo"
+                  disabled={galleryLocked}
+                  onUpload={(file) => void upload(file, "gallery")}
+                />
+              </div>
             </div>
             <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {media.images.map((image, index) => (
