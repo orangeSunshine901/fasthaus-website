@@ -13,6 +13,7 @@ import ProductTabs, { type ProductTab } from "@/components/product/pdp/ProductTa
 import { capture } from "@/lib/analytics/client";
 import { analyticsEvents } from "@/lib/analytics/events";
 import { productItem, pushEcommerceEventWhenConsentReady } from "@/lib/analytics/ecommerce";
+import { hasMobileCollectionExposureInSession } from "@/lib/analytics/mobile-collection-layout";
 
 export default function PDPClient({
   product,
@@ -60,6 +61,7 @@ export default function PDPClient({
       currency: "AED",
       stock_status: product.variants[0].stock > 0 ? "in_stock" : "out_of_stock",
       made_to_order: true,
+      from_mobile_collection_experiment: hasMobileCollectionExposureInSession() || undefined,
     });
   }, [product]);
 

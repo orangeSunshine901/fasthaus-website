@@ -1,8 +1,8 @@
 import ShopLayout from "@/components/layout/ShopLayout";
-import ProductCard from "@/components/product/ProductCard";
+import CollectionExperience from "@/components/collection/CollectionExperience";
 import { getMediaProducts } from "@/lib/cms/products";
 import { getCollectionProducts } from "@/lib/data/products";
-import CollectionHero, { type CollectionHeroSlide } from "@/components/collection/CollectionHero";
+import type { CollectionHeroSlide } from "@/components/collection/CollectionHero";
 import CollectionViewed from "@/components/analytics/CollectionViewed";
 import Breadcrumbs from "@/components/seo/Breadcrumbs";
 import { pageMetadata } from "@/lib/seo/metadata";
@@ -59,38 +59,18 @@ export default async function CollectionsPage() {
   return (
     <ShopLayout>
       <CollectionViewed collection="all" productCount={products.length} />
-      {/* Hero */}
-      <CollectionHero slides={slides} />
-
-      {/* Collection Grid */}
-      <div className="container-page py-8 md:py-12">
-        <Breadcrumbs
-          items={[
-            { name: "Home", path: "/" },
-            { name: "Collection", path: "/collection" },
-          ]}
-        />
-
-        {/* Page header */}
-        <div className="mb-8">
-          <div>
-            <h1 className="type-display-xl" style={{ color: "var(--color-text-primary)" }}>
-              Collection
-            </h1>
-            <p className="type-body-sm mt-1" style={{ color: "var(--color-text-secondary)" }}>
-              Browse our full collection of considered everyday lighting, built to last and made to
-              love.
-            </p>
-          </div>
-        </div>
-
-        {/* Product grid */}
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-6 xl:grid-cols-4">
-          {products.map((product) => (
-            <ProductCard key={`${product.id}-${product.variants[0].id}`} product={product} />
-          ))}
-        </div>
-      </div>
+      <CollectionExperience
+        products={products}
+        slides={slides}
+        breadcrumbs={
+          <Breadcrumbs
+            items={[
+              { name: "Home", path: "/" },
+              { name: "Collection", path: "/collection" },
+            ]}
+          />
+        }
+      />
     </ShopLayout>
   );
 }

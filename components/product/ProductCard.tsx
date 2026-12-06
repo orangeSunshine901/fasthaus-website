@@ -14,6 +14,8 @@ import { analyticsEvents } from "@/lib/analytics/events";
 
 type Props = {
   product: Product;
+  compact?: boolean;
+  designNote?: string;
 };
 
 const badgeStyles: Record<string, { bg: string; color: string; border?: string }> = {
@@ -26,7 +28,7 @@ const badgeStyles: Record<string, { bg: string; color: string; border?: string }
   },
 };
 
-export default function ProductCard({ product }: Props) {
+export default function ProductCard({ product, compact = false, designNote }: Props) {
   const clipId = useId();
   const [hovered, setHovered] = useState(false);
   const defaultVariant = product.variants[0];
@@ -96,7 +98,10 @@ export default function ProductCard({ product }: Props) {
       >
         <div
           className="media-rounded relative overflow-hidden"
-          style={{ aspectRatio: "4/5", backgroundColor: "var(--color-surface-muted)" }}
+          style={{
+            aspectRatio: compact ? "1" : "4/5",
+            backgroundColor: "var(--color-surface-muted)",
+          }}
           onMouseEnter={() => setHovered(true)}
           onMouseLeave={() => setHovered(false)}
         >
@@ -110,7 +115,7 @@ export default function ProductCard({ product }: Props) {
               transition={{ duration: reducedMotion ? 0 : 0.5, ease: "easeInOut" }}
             >
               <picture className="relative block h-full">
-                {selectedVariant.collectionMobileImage && (
+                {!compact && selectedVariant.collectionMobileImage && (
                   <source
                     media="(max-width: 767px)"
                     sizes="50vw"
@@ -128,7 +133,11 @@ export default function ProductCard({ product }: Props) {
                   width={1080}
                   height={1080}
                   className="absolute inset-0 h-full w-full object-cover"
-                  sizes="(min-width: 1280px) 25vw, (min-width: 768px) 50vw, 100vw"
+                  sizes={
+                    compact
+                      ? "(min-width: 1280px) 25vw, 50vw"
+                      : "(min-width: 1280px) 25vw, (min-width: 768px) 50vw, 100vw"
+                  }
                 />
               </picture>
             </motion.div>
@@ -148,7 +157,7 @@ export default function ProductCard({ product }: Props) {
           >
             <div className="glass-surface glass-cta-surface relative inline-flex items-center justify-center gap-1 overflow-hidden rounded-full px-3 py-2">
               <div className="text-center justify-start text-white text-sm font-medium font-[var(--font-satoshi)] leading-5">
-                View Product
+                {compact ? "View lamp" : "View Product"}
               </div>
               <div className="w-5 h-5 relative">
                 <Image
@@ -224,25 +233,40 @@ export default function ProductCard({ product }: Props) {
       </button>
 
       <div className="mt-3 space-y-1.5">
-        <Link href={productHref} className="flex items-center justify-between">
+        <Link
+          href={productHref}
+          className={
+            compact
+              ? "flex flex-wrap items-baseline justify-between gap-x-2"
+              : "flex items-center justify-between"
+          }
+        >
           <span className="type-title-sm" style={{ color: "var(--color-text-primary)" }}>
             {product.name}
           </span>
           <DirhamPrice
             amount={selectedVariant.price}
             compareAmount={selectedVariant.comparePrice}
+            size={compact ? "sm" : "base"}
           />
         </Link>
+        {designNote && (
+          <p className="type-body-sm text-[var(--color-text-secondary)]">{designNote}</p>
+        )}
 
         <Tooltip.Provider delayDuration={0}>
-          <div className="flex items-center gap-2 pt-0.5 pointer-coarse:gap-0">
+          <div className={compact ? "flex items-center pt-0.5" : "flex items-center gap-2 pt-0.5 pointer-coarse:gap-0"}>
             {product.variants.map((variant) => (
               <Tooltip.Root key={variant.id}>
                 <Tooltip.Trigger asChild>
                   <button
                     type="button"
                     onClick={() => handleVariantSelect(variant)}
-                    className="group grid h-4 w-4 place-items-center rounded-full pointer-coarse:h-11 pointer-coarse:w-11"
+                    className={
+                      compact
+                        ? "group grid h-11 w-11 max-w-[25%] place-items-center rounded-full"
+                        : "group grid h-4 w-4 place-items-center rounded-full pointer-coarse:h-11 pointer-coarse:w-11"
+                    }
                     aria-label={`View ${product.name} in ${variant.color}`}
                     aria-pressed={selectedVariant.id === variant.id}
                   >
