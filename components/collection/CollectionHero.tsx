@@ -820,12 +820,7 @@ export default function CollectionHero({ slides, belowGrid = false }: Collection
     <section
       ref={sectionRef}
       className="collection-hero relative isolate w-full touch-pan-y overflow-hidden outline-none"
-      style={{
-        backgroundColor: activeSlide.colors[0],
-        "--collection-hero-background": `url("${activeSlide.background.desktop}")`,
-        "--collection-hero-background-mobile": `url("${activeSlide.background.mobile}")`,
-        outline: "none",
-      } as CSSProperties}
+      style={{ backgroundColor: activeSlide.colors[0], outline: "none" }}
       role="region"
       aria-roledescription="carousel"
       aria-label="Fasthaus lamp collection"
@@ -842,6 +837,22 @@ export default function CollectionHero({ slides, belowGrid = false }: Collection
         swipeStartRef.current = null;
       }}
     >
+      <AnimatePresence initial={false}>
+        <motion.div
+          key={activeSlide.id + "-" + transitionSequence}
+          className="collection-hero-background pointer-events-none absolute inset-0 z-0"
+          style={{
+            "--collection-hero-background": `url("${activeSlide.background.desktop}")`,
+            "--collection-hero-background-mobile": `url("${activeSlide.background.mobile}")`,
+          } as CSSProperties}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={contentTransition}
+          aria-hidden="true"
+        />
+      </AnimatePresence>
+
       <canvas
         ref={canvasRef}
         className="absolute inset-0 z-0 h-full w-full"

@@ -311,16 +311,21 @@ body:has(.product-hero[data-ui-theme="light"]) [data-product-nav] .product-nav-d
   --collection-hero-artwork-width: 112vw;
   --collection-hero-label-size: 24px;
   height: var(--collection-hero-height);
+}
+
+.collection-hero-background {
+  display: none;
   background-position: center;
   background-size: cover;
 }
 
-.collection-hero[data-background-fallback] {
+.collection-hero[data-background-fallback] .collection-hero-background {
+  display: block;
   background-image: var(--collection-hero-background-mobile);
 }
 
 @media (min-width: 768px) {
-  .collection-hero[data-background-fallback] {
+  .collection-hero[data-background-fallback] .collection-hero-background {
     background-image: var(--collection-hero-background);
   }
 

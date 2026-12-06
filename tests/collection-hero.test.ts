@@ -22,6 +22,7 @@ test("collection hero keeps a usable background when WebGL fails or is lost", {
   try {
     for (const failure of ["unavailable", "throws", "compile", "link", "none"] as const) {
       const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, reducedMotion: "reduce" });
+      page.setDefaultTimeout(10_000);
       await page.addInitScript((failure) => {
         const getContext = HTMLCanvasElement.prototype.getContext;
         HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type, ...args) {
@@ -69,9 +70,11 @@ test("collection hero keeps a usable background when WebGL fails or is lost", {
         await page.setViewportSize({ width, height: 1000 });
         const backgrounds = new Set<string>();
         for (let index = 0; index < 4; index += 1) {
-          const background = await hero.evaluate((element) => getComputedStyle(element).backgroundImage);
+          await page.waitForFunction(() => document.querySelectorAll(".collection-hero-background").length === 1);
+          const layer = hero.locator(".collection-hero-background");
+          const background = await layer.evaluate((element) => getComputedStyle(element).backgroundImage);
           assert.match(background, new RegExp(`/collection-hero/.*-${width < 768 ? "mobile" : "desktop"}\\.webp`), `${failure}: fallback must use the matching snapshot`);
-          assert.ok(await hero.evaluate(async (element) => {
+          assert.ok(await layer.evaluate(async (element) => {
             const url = getComputedStyle(element).backgroundImage.slice(5, -2);
             const image = new Image();
             image.src = url;
@@ -90,6 +93,22 @@ test("collection hero keeps a usable background when WebGL fails or is lost", {
         }
         assert.equal(backgrounds.size, 4, `${failure}: each slide needs its own palette`);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+      }
+      if (failure === "unavailable") {
+        await page.emulateMedia({ reducedMotion: "no-preference" });
+        await page.reload();
+        await page.waitForFunction(() => document.querySelector(".collection-hero")?.hasAttribute("data-background-fallback"));
+        await hero.focus();
+        await page.keyboard.press("ArrowRight");
+        await page.waitForFunction(() => {
+          const layers = [...document.querySelectorAll(".collection-hero-background")];
+          return layers.length === 2 && layers.every((layer) => {
+            const opacity = Number(getComputedStyle(layer).opacity);
+            return opacity > 0.1 && opacity < 0.9;
+          });
+        });
+        await page.waitForFunction(() => document.querySelectorAll(".collection-hero-background").length === 1);
+        assert.equal(await hero.locator(".collection-hero-background").evaluate((layer) => getComputedStyle(layer).opacity), "1");
       }
       assert.deepEqual(errors, [], failure);
       await page.close();
