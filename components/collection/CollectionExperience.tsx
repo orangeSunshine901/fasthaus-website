@@ -89,8 +89,11 @@ export default function CollectionExperience({ products, slides, breadcrumbs }: 
       {breadcrumbs}
       <div className={gridFirst ? "mb-5" : "mb-8"}>
         <div>
-          <h1 className="type-display-xl" style={{ color: "var(--color-text-primary)" }}>
-            {gridFirst ? "Table lamps made in the UAE" : "Collection"}
+          <h1
+            className={gridFirst ? "type-display-xl text-balance" : "type-display-xl"}
+            style={{ color: "var(--color-text-primary)" }}
+          >
+            {gridFirst ? "Table lamps made and designed in the UAE" : "Collection"}
           </h1>
           <p className="type-body-sm mt-1" style={{ color: "var(--color-text-secondary)" }}>
             {gridFirst
