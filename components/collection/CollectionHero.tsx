@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type TouchEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type TouchEvent } from "react";
 import Image, { getImageProps } from "next/image";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight } from "lucide-react";
@@ -346,6 +346,7 @@ export type CollectionHeroSlide = {
   colorName: string;
   href: string;
   image: string;
+  background: { desktop: string; mobile: string };
   colors: readonly [string, string, string, string];
 };
 
@@ -585,17 +586,27 @@ export default function CollectionHero({ slides, belowGrid = false }: Collection
     const canvas = canvasRef.current;
     if (!canvas) return;
 
+    const showBackgroundSnapshot = () => {
+      sectionRef.current?.setAttribute("data-background-fallback", "");
+      canvas.style.visibility = "hidden";
+    };
+
     let gl: WebGLRenderingContext | null;
     try {
       gl = canvas.getContext("webgl", { alpha: false, antialias: false });
     } catch {
+      showBackgroundSnapshot();
       return;
     }
-    if (!gl) return;
+    if (!gl) {
+      showBackgroundSnapshot();
+      return;
+    }
 
     const vertexShader = createShader(gl, gl.VERTEX_SHADER, VERTEX_SHADER);
     const fragmentShader = createShader(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
     if (!vertexShader || !fragmentShader) {
+      showBackgroundSnapshot();
       if (vertexShader) gl.deleteShader(vertexShader);
       if (fragmentShader) gl.deleteShader(fragmentShader);
       return;
@@ -603,6 +614,7 @@ export default function CollectionHero({ slides, belowGrid = false }: Collection
 
     const program = gl.createProgram();
     if (!program) {
+      showBackgroundSnapshot();
       gl.deleteShader(vertexShader);
       gl.deleteShader(fragmentShader);
       return;
@@ -615,6 +627,7 @@ export default function CollectionHero({ slides, belowGrid = false }: Collection
     gl.deleteShader(fragmentShader);
 
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      showBackgroundSnapshot();
       console.error("Collection waves shader failed to link:", gl.getProgramInfoLog(program));
       gl.deleteProgram(program);
       return;
@@ -622,6 +635,7 @@ export default function CollectionHero({ slides, belowGrid = false }: Collection
 
     const positions = gl.createBuffer();
     if (!positions) {
+      showBackgroundSnapshot();
       gl.deleteProgram(program);
       return;
     }
@@ -659,7 +673,7 @@ export default function CollectionHero({ slides, belowGrid = false }: Collection
     let needsRender = true;
 
     const handleContextLost = () => {
-      canvas.style.visibility = "hidden";
+      showBackgroundSnapshot();
       window.cancelAnimationFrame(frame);
       frame = 0;
     };
@@ -738,6 +752,7 @@ export default function CollectionHero({ slides, belowGrid = false }: Collection
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       if (gl.isContextLost()) return;
       canvas.style.visibility = "visible";
+      sectionRef.current?.removeAttribute("data-background-fallback");
       needsRender = false;
       if (isAnimating()) frame = window.requestAnimationFrame(draw);
     };
@@ -807,9 +822,10 @@ export default function CollectionHero({ slides, belowGrid = false }: Collection
       className="collection-hero relative isolate w-full touch-pan-y overflow-hidden outline-none"
       style={{
         backgroundColor: activeSlide.colors[0],
-        backgroundImage: `linear-gradient(165deg, ${activeSlide.colors[3]} 0%, ${activeSlide.colors[2]} 22%, ${activeSlide.colors[1]} 52%, ${activeSlide.colors[0]} 85%)`,
+        "--collection-hero-background": `url("${activeSlide.background.desktop}")`,
+        "--collection-hero-background-mobile": `url("${activeSlide.background.mobile}")`,
         outline: "none",
-      }}
+      } as CSSProperties}
       role="region"
       aria-roledescription="carousel"
       aria-label="Fasthaus lamp collection"

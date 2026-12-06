@@ -311,9 +311,19 @@ body:has(.product-hero[data-ui-theme="light"]) [data-product-nav] .product-nav-d
   --collection-hero-artwork-width: 112vw;
   --collection-hero-label-size: 24px;
   height: var(--collection-hero-height);
+  background-position: center;
+  background-size: cover;
+}
+
+.collection-hero[data-background-fallback] {
+  background-image: var(--collection-hero-background-mobile);
 }
 
 @media (min-width: 768px) {
+  .collection-hero[data-background-fallback] {
+    background-image: var(--collection-hero-background);
+  }
+
   .collection-hero {
     --collection-hero-artwork-width: min(48vw, 700px);
     --collection-hero-label-size: 24px;

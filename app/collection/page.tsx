@@ -21,6 +21,10 @@ const COLLECTION_HERO_SLIDES = [
     colorName: "COBALT BLUE",
     href: "/product/nasaq-lamp?variant=3-cobalt-blue",
     image: "/stack-lamp/stack-lamp-blue-off-shadow.png",
+    background: {
+      desktop: "/collection-hero/nasaq-blue-desktop.webp",
+      mobile: "/collection-hero/nasaq-blue-mobile.webp",
+    },
     colors: ["#101522", "#155EEF", "#C8DBFF", "#F7F9FF"],
   },
   {
@@ -29,6 +33,10 @@ const COLLECTION_HERO_SLIDES = [
     colorName: "CHERRY RED",
     href: "/product/hamrah-lamp?variant=4-cherry-red",
     image: "/pearl-lamp/pearl-lamp-red-off-shadow.png",
+    background: {
+      desktop: "/collection-hero/pearl-red-desktop.webp",
+      mobile: "/collection-hero/pearl-red-mobile.webp",
+    },
     colors: ["#171013", "#7c1d21", "#FFD1CC", "#FFF7F4"],
   },
   {
@@ -37,6 +45,10 @@ const COLLECTION_HERO_SLIDES = [
     colorName: "TANGERINE",
     href: "/product/kasane-lamp?variant=2-tangerine",
     image: "/mushroom-lamp/mushroom-orange-off.png",
+    background: {
+      desktop: "/collection-hero/mushroom-orange-desktop.webp",
+      mobile: "/collection-hero/mushroom-orange-mobile.webp",
+    },
     colors: ["#141114", "#FF4B1F", "#FFDBD2", "#F8F6F3"],
   },
   {
@@ -45,6 +57,10 @@ const COLLECTION_HERO_SLIDES = [
     colorName: "MATCHA",
     href: "/product/nujaj-desk-lamp?variant=1-matcha",
     image: "/flute-lamp/flute-matcha-off-shadow.png",
+    background: {
+      desktop: "/collection-hero/flute-matcha-desktop.webp",
+      mobile: "/collection-hero/flute-matcha-mobile.webp",
+    },
     colors: ["#101711", "#cfd5ad", "#e2efb8", "#F7F7ED"],
   },
 ] as const satisfies readonly CollectionHeroSlide[];

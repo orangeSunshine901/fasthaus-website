@@ -1,6 +1,18 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { chromium } from "playwright";
+import { readdir } from "node:fs/promises";
+import sharp from "sharp";
+
+test("shader snapshots cover every slide on desktop and mobile", async () => {
+  const files = await readdir(new URL("../public/collection-hero/", import.meta.url));
+  assert.equal(files.length, 8);
+  for (const file of files) {
+    const metadata = await sharp(new URL(`../public/collection-hero/${file}`, import.meta.url).pathname).metadata();
+    assert.equal(metadata.format, "webp");
+    assert.ok(metadata.width! > 400 && metadata.height! >= 840, file);
+  }
+});
 
 // Run against a local server with COLLECTION_HERO_TEST_URL=http://localhost:3000.
 test("collection hero keeps a usable background when WebGL fails or is lost", {
@@ -27,6 +39,10 @@ test("collection hero keeps a usable background when WebGL fails or is lost", {
         }
       }, failure);
       const errors: string[] = [];
+      const snapshots: string[] = [];
+      page.on("request", (request) => {
+        if (request.url().includes("/collection-hero/")) snapshots.push(request.url());
+      });
       page.on("pageerror", (error) => errors.push(error.message));
       await page.goto(`${process.env.COLLECTION_HERO_TEST_URL}/collection`);
       const hero = page.getByRole("region", { name: "Fasthaus lamp collection" });
@@ -37,6 +53,7 @@ test("collection hero keeps a usable background when WebGL fails or is lost", {
       failure === "none" ? "visible" : "hidden");
 
       if (failure === "none") {
+        assert.deepEqual(snapshots, [], "working WebGL must not download the fallback");
         await canvas.evaluate((canvas: HTMLCanvasElement) => {
           const extension = canvas.getContext("webgl")?.getExtension("WEBGL_lose_context");
           if (!extension) throw new Error("Context-loss simulation unavailable");
@@ -46,12 +63,21 @@ test("collection hero keeps a usable background when WebGL fails or is lost", {
           document.querySelector<HTMLCanvasElement>(".collection-hero canvas")?.style.visibility === "hidden");
       }
 
+      await page.waitForFunction(() => document.querySelector(".collection-hero")?.hasAttribute("data-background-fallback"));
+
       for (const width of [1440, 390]) {
         await page.setViewportSize({ width, height: 1000 });
         const backgrounds = new Set<string>();
         for (let index = 0; index < 4; index += 1) {
           const background = await hero.evaluate((element) => getComputedStyle(element).backgroundImage);
-          assert.match(background, /^linear-gradient/, `${failure}: fallback must be painted`);
+          assert.match(background, new RegExp(`/collection-hero/.*-${width < 768 ? "mobile" : "desktop"}\\.webp`), `${failure}: fallback must use the matching snapshot`);
+          assert.ok(await hero.evaluate(async (element) => {
+            const url = getComputedStyle(element).backgroundImage.slice(5, -2);
+            const image = new Image();
+            image.src = url;
+            await image.decode();
+            return image.naturalWidth > 0;
+          }));
           backgrounds.add(background);
           assert.equal(await canvas.evaluate((element) => element.style.visibility), "hidden");
           await page.waitForFunction(() => document.querySelectorAll(".collection-hero a").length === 1);
