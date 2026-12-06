@@ -585,15 +585,28 @@ export default function CollectionHero({ slides, belowGrid = false }: Collection
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const gl = canvas.getContext("webgl", { alpha: false, antialias: false });
+    let gl: WebGLRenderingContext | null;
+    try {
+      gl = canvas.getContext("webgl", { alpha: false, antialias: false });
+    } catch {
+      return;
+    }
     if (!gl) return;
 
     const vertexShader = createShader(gl, gl.VERTEX_SHADER, VERTEX_SHADER);
     const fragmentShader = createShader(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
-    if (!vertexShader || !fragmentShader) return;
+    if (!vertexShader || !fragmentShader) {
+      if (vertexShader) gl.deleteShader(vertexShader);
+      if (fragmentShader) gl.deleteShader(fragmentShader);
+      return;
+    }
 
     const program = gl.createProgram();
-    if (!program) return;
+    if (!program) {
+      gl.deleteShader(vertexShader);
+      gl.deleteShader(fragmentShader);
+      return;
+    }
 
     gl.attachShader(program, vertexShader);
     gl.attachShader(program, fragmentShader);
@@ -645,6 +658,12 @@ export default function CollectionHero({ slides, belowGrid = false }: Collection
     let lastFrameAt = performance.now();
     let needsRender = true;
 
+    const handleContextLost = () => {
+      canvas.style.visibility = "hidden";
+      window.cancelAnimationFrame(frame);
+      frame = 0;
+    };
+
     const isAnimating = () =>
       !reducedMotionRef.current &&
       (shaderAnimationElapsedRef.current < SHADER_ANIMATION_DURATION ||
@@ -667,7 +686,7 @@ export default function CollectionHero({ slides, belowGrid = false }: Collection
 
     const draw = (now: number) => {
       frame = 0;
-      if (!documentVisible || !sectionVisible) return;
+      if (!documentVisible || !sectionVisible || gl.isContextLost()) return;
 
       const elapsed = now - lastFrameAt;
       // A full-screen procedural shader at DPR 2 / 60fps competes with taps on
@@ -717,12 +736,14 @@ export default function CollectionHero({ slides, belowGrid = false }: Collection
         4
       );
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+      if (gl.isContextLost()) return;
+      canvas.style.visibility = "visible";
       needsRender = false;
       if (isAnimating()) frame = window.requestAnimationFrame(draw);
     };
 
     const syncAnimation = () => {
-      if (documentVisible && sectionVisible) {
+      if (documentVisible && sectionVisible && !gl.isContextLost()) {
         if (!frame && (needsRender || isAnimating())) {
           lastFrameAt = performance.now();
           frame = window.requestAnimationFrame(draw);
@@ -758,6 +779,7 @@ export default function CollectionHero({ slides, belowGrid = false }: Collection
     resize();
     resizeObserver.observe(canvas);
     intersectionObserver.observe(sectionRef.current ?? canvas);
+    canvas.addEventListener("webglcontextlost", handleContextLost);
     document.addEventListener("visibilitychange", handleVisibilityChange);
     syncAnimation();
 
@@ -766,6 +788,8 @@ export default function CollectionHero({ slides, belowGrid = false }: Collection
       window.cancelAnimationFrame(frame);
       resizeObserver.disconnect();
       intersectionObserver.disconnect();
+      canvas.removeEventListener("webglcontextlost", handleContextLost);
+      canvas.style.visibility = "hidden";
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       gl.deleteBuffer(positions);
       gl.deleteProgram(program);
@@ -781,7 +805,11 @@ export default function CollectionHero({ slides, belowGrid = false }: Collection
     <section
       ref={sectionRef}
       className="collection-hero relative isolate w-full touch-pan-y overflow-hidden outline-none"
-      style={{ backgroundColor: activeSlide.colors[0], outline: "none" }}
+      style={{
+        backgroundColor: activeSlide.colors[0],
+        backgroundImage: `linear-gradient(165deg, ${activeSlide.colors[3]} 0%, ${activeSlide.colors[2]} 22%, ${activeSlide.colors[1]} 52%, ${activeSlide.colors[0]} 85%)`,
+        outline: "none",
+      }}
       role="region"
       aria-roledescription="carousel"
       aria-label="Fasthaus lamp collection"
@@ -798,7 +826,12 @@ export default function CollectionHero({ slides, belowGrid = false }: Collection
         swipeStartRef.current = null;
       }}
     >
-      <canvas ref={canvasRef} className="absolute inset-0 z-0 h-full w-full" aria-hidden="true" />
+      <canvas
+        ref={canvasRef}
+        className="absolute inset-0 z-0 h-full w-full"
+        style={{ visibility: "hidden" }}
+        aria-hidden="true"
+      />
 
       <div
         className="absolute inset-y-0 left-0 z-30 hidden w-1/2 md:block"
