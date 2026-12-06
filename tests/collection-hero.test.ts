@@ -1,16 +1,20 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { chromium } from "playwright";
-import { readdir } from "node:fs/promises";
+import { readdir, stat } from "node:fs/promises";
 import sharp from "sharp";
 
 test("shader snapshots cover every slide on desktop and mobile", async () => {
   const files = await readdir(new URL("../public/collection-hero/", import.meta.url));
   assert.equal(files.length, 8);
   for (const file of files) {
-    const metadata = await sharp(new URL(`../public/collection-hero/${file}`, import.meta.url).pathname).metadata();
+    const path = new URL(`../public/collection-hero/${file}`, import.meta.url);
+    const metadata = await sharp(path.pathname).metadata();
+    const desktop = file.endsWith("-desktop.webp");
     assert.equal(metadata.format, "webp");
-    assert.ok(metadata.width! > 400 && metadata.height! >= 840, file);
+    assert.equal(metadata.width, desktop ? 2858 : 698, file);
+    assert.ok(metadata.height! >= (desktop ? 1260 : 1350), file);
+    assert.ok((await stat(path)).size < (desktop ? 2_200_000 : 600_000), `${file} exceeds its size budget`);
   }
 });
 
