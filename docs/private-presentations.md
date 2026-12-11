@@ -1,10 +1,24 @@
 # Private design presentation
 
-Prepared on 11 December 2026 for the existing Fasthaus application. This integration is not live until the storage migration, asset import, deployment and domain connection below are completed.
+Deployed on 11 December 2026 through the existing Fasthaus GitHub/Vercel workflow. DNS, HTTPS, the team login page and signed-out asset protection are verified. Authenticated visual checks and the old public Site cutover remain pending.
+
+## Deployment status — 11 December 2026
+
+- Entry point: `https://presentations.fasthaus.ae/`; verified HTTPS `307` redirect to the protected page on the same hostname.
+- Integration commit: `ef38e9cbdf3139c9be2a2dd08d2cca1f5f2aae07`, applied from the supplied patch on an isolated branch and pushed to `main`.
+- Production deployment: `dpl_BXTfAq6mQrcMpi12XEt2gD7yd9Gr`, successful at 07:11:36 UTC (11:11:36 Dubai). [Vercel deployment](https://vercel.com/orangesunshine901s-projects/fasthaus-website/BXTfAq6mQrcMpi12XEt2gD7yd9Gr).
+- The migration review found only `20261211060000_private_presentations.sql` pending. It was applied to the existing Fasthaus production project; migration history now matches.
+- All 30 source files passed the dry run, were uploaded, and were verified remotely. The bucket is private and contains exactly 30 files. Anonymous reads and public Storage URLs for HTML, GLB, JSON and an image were rejected; the ordinary `authenticated` database role sees zero presentation objects.
+- All 30 production asset URLs return `401` when signed out, with private/no-store headers. The protected page shows the configured team login. The existing `www` homepage still returns `200`.
+- The hostname is attached to the existing Vercel project's Production environment with Valid Configuration. Existing Vercel-managed DNS resolved automatically and HTTPS succeeded; no manual apex, `www`, mail or nameserver edits were made.
+- Validation passed: five focused security tests, TypeScript, targeted ESLint, production Webpack build, whitespace check, and the full test suite (104 passed, two skipped).
+- Remaining verification: team-password sign-in, model rendering, camera tour, floating arrow, labels, search, exploded view, inspection controls, and new asset requests after a real browser sign-out. Confirmation of the requested personal Chrome profile and access to the saved team password/user-entered sign-in are pending. No password was reset or exposed.
+- The old ChatGPT Site remains public. Its supported Sites controls are available, and it must be changed from `public` to owner-only `custom` access only after the authenticated replacement is verified.
+- The unrelated local change in `app/not-found.tsx` was preserved. The presentation payload remains outside this public repository and `public/`.
 
 ## Addresses and access
 
-- Proposed entry point: `https://presentations.fasthaus.ae/`.
+- Live entry point: `https://presentations.fasthaus.ae/` (authenticated presentation checks remain pending).
 - Protected page: `/admin/presentations/twist-lock-lid`.
 - Protected viewer entry: `/api/cms/presentations/twist-lock-lid/index.html`.
 - Asset bucket: `private-presentations`.
@@ -39,10 +53,10 @@ The migration creates a separate private bucket and a restrictive policy prevent
      --from /absolute/path/to/Website/dist --dry-run
    ```
 
-4. Import using the already configured local environment. When it is in an ignored `.env.local` file:
+4. Import using the already configured local environment. This checkout stores the Supabase environment in ignored `.env` and CMS configuration in ignored `.env.local`:
 
    ```bash
-   node --env-file=.env.local --experimental-strip-types \
+   node --env-file=.env --env-file=.env.local --experimental-strip-types \
      scripts/upload-private-presentation.ts \
      --from /absolute/path/to/Website/dist
    ```
@@ -73,7 +87,7 @@ npx eslint lib/presentations scripts/upload-private-presentation.ts \
 npm run build -- --webpack
 ```
 
-The live migration, real storage authorization, production login and domain routing still require access to the deployment environment. Unit checks are not a substitute for those live checks.
+The migration, real Storage authorization, production signed-out checks and domain routing are now verified as recorded above. Authenticated browser and sign-out checks remain pending; unit checks are not a substitute for those live checks.
 
 ## Updating or reverting
 
