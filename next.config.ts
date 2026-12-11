@@ -11,6 +11,12 @@ const nextConfig: NextConfig = {
   // page instead served a 200 with a meta refresh, which search engines treat as a soft redirect.
   async redirects() {
     return [
+      {
+        source: "/",
+        has: [{ type: "host", value: "presentations\\.fasthaus\\.ae" }],
+        destination: "/admin/presentations/twist-lock-lid",
+        permanent: false,
+      },
       { source: "/game-test", destination: "/after-hours", permanent: true },
       { source: "/game-test/index.html", destination: "/after-hours", permanent: true },
       { source: "/shipping-returns", destination: "/legal/shipping", permanent: true },

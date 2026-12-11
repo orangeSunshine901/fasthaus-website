@@ -37,6 +37,13 @@ export default async function AdminPage() {
           <Link href="/admin/ddw-pricing" prefetch={false} className="font-semibold underline">
             DDW pricing calculator
           </Link>
+          <Link
+            href="/admin/presentations/twist-lock-lid"
+            prefetch={false}
+            className="font-semibold underline"
+          >
+            Design presentation
+          </Link>
         </div>
       </main>
     );

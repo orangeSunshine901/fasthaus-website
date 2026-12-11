@@ -237,6 +237,21 @@ export default function MediaEditor({ products, rows }: { products: Product[]; r
           >
             DDW pricing calculator
           </Link>
+          <Link
+            href="/admin/presentations/twist-lock-lid"
+            prefetch={false}
+            className={button}
+            onClick={(event) => {
+              if (
+                anyDirty &&
+                !window.confirm("Leave the media studio and discard your unpublished changes?")
+              ) {
+                event.preventDefault();
+              }
+            }}
+          >
+            Design presentation
+          </Link>
           <a className={button} href="/" target="_blank" rel="noreferrer">
             View website ↗
           </a>
