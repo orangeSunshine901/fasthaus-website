@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import TeamLogin from "@/components/cms/TeamLogin";
 import { isCmsEditor } from "@/lib/cms/auth";
+import { PRESENTATION_REQUIRES_TEAM_LOGIN } from "@/lib/presentations/twist-lock-lid";
 
 export const metadata: Metadata = {
   title: "Twist-lock lid presentation",
@@ -12,7 +13,7 @@ export const dynamic = "force-dynamic";
 const presentationUrl = "/api/cms/presentations/twist-lock-lid/index.html";
 
 export default async function TwistLockPresentationPage() {
-  if (!(await isCmsEditor())) {
+  if (PRESENTATION_REQUIRES_TEAM_LOGIN && !(await isCmsEditor())) {
     return <TeamLogin configured={!!process.env.CMS_AUTH_EMAIL} />;
   }
 

@@ -1,8 +1,14 @@
 # Private design presentation
 
-Deployed on 11 December 2026 through the existing Fasthaus GitHub/Vercel workflow. DNS, HTTPS, the team login page and signed-out asset protection are verified. Authenticated visual checks and the old public Site cutover remain pending.
+Deployed on 11 December 2026 through the existing Fasthaus GitHub/Vercel workflow. The owner subsequently requested temporary access without team sign-in. The presentation page and all allowlisted viewer assets now permit signed-out visitors. The rest of admin still requires its existing team login.
 
-## Deployment status — 11 December 2026
+## Temporary public access
+
+`PRESENTATION_REQUIRES_TEAM_LOGIN` in `lib/presentations/twist-lock-lid.ts` is currently `false`. Set it to `true` and redeploy to restore the existing team-session checks on both the page and every asset request. There is no automatic expiry.
+
+The Supabase bucket and policies remain private. The server serves only the reviewed allowlist with integrity checks and no-store headers; the presentation payload stays outside Git and `public/`. Visitors can view and download the allowlisted files through the presentation URLs while this temporary setting is active. Earlier signed-out `401` results below describe the initial protected deployment, before this owner-requested change.
+
+## Initial protected deployment — 11 December 2026
 
 - Entry point: `https://presentations.fasthaus.ae/`; verified HTTPS `307` redirect to the protected page on the same hostname.
 - Integration commit: `ef38e9cbdf3139c9be2a2dd08d2cca1f5f2aae07`, applied from the supplied patch on an isolated branch and pushed to `main`.
@@ -18,7 +24,7 @@ Deployed on 11 December 2026 through the existing Fasthaus GitHub/Vercel workflo
 
 ## Addresses and access
 
-- Live entry point: `https://presentations.fasthaus.ae/` (authenticated presentation checks remain pending).
+- Live entry point: `https://presentations.fasthaus.ae/` (temporarily available without team sign-in).
 - Protected page: `/admin/presentations/twist-lock-lid`.
 - Protected viewer entry: `/api/cms/presentations/twist-lock-lid/index.html`.
 - Asset bucket: `private-presentations`.

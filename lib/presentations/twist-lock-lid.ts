@@ -1,5 +1,7 @@
 // File metadata only. The presentation payload belongs in private Storage, never public Git.
 export const PRIVATE_PRESENTATIONS_BUCKET = "private-presentations";
+// Temporary public access requested by the owner; set true to restore team sign-in.
+export const PRESENTATION_REQUIRES_TEAM_LOGIN = false;
 
 export const TWIST_LOCK_PRESENTATION = {
   id: "twist-lock-lid",
