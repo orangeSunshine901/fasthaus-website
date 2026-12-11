@@ -13,8 +13,8 @@ import {
 const bundle = process.env.PRESENTATION_BUNDLE_DIR;
 const json = async (name: string) => JSON.parse(await readFile(path.join(bundle!, name), "utf8"));
 
-test("the comparison release requires team login and allowlists both designs", () => {
-  assert.equal(PRESENTATION_REQUIRES_TEAM_LOGIN, true);
+test("the comparison release permits password-free access and allowlists both designs", () => {
+  assert.equal(PRESENTATION_REQUIRES_TEAM_LOGIN, false);
   assert.match(TWIST_LOCK_PRESENTATION.storagePrefix, /\/comparison-[a-f0-9]{12}$/);
   for (const file of ["original.html", "design03.html", "comparison.js", "assets/original.glb", "assets/original-camera-tour.json", "assets/comparison-map.json"]) {
     assert.ok(TWIST_LOCK_PRESENTATION.assets.some(asset => asset.path === file), file);

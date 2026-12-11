@@ -1,6 +1,6 @@
 # Private design presentation
 
-The original / Design Version 03 comparison release restores the existing Fasthaus team sign-in, replacing the earlier temporary public-access setting. Both the page and every direct asset request require the current CMS editor session.
+The owner requested password-free access on 11 December 2026. `PRESENTATION_REQUIRES_TEAM_LOGIN = false` opens this presentation page and its allowlisted viewer/model assets to anyone with the link. Set it to `true` to restore the existing CMS session requirement. The admin media studio still requires team sign-in, and Storage remains private.
 
 ## Original / Design Version 03 comparison
 
@@ -40,15 +40,15 @@ Tests cover bundle integrity, source units/node membership, counterpart mappings
 
 ## Addresses and access
 
-- Entry point: `https://presentations.fasthaus.ae/` (requires team sign-in).
-- Protected page: `/admin/presentations/twist-lock-lid`.
-- Protected viewer entry: `/api/cms/presentations/twist-lock-lid/index.html`.
+- Entry point: `https://presentations.fasthaus.ae/` (password-free).
+- Presentation page: `/admin/presentations/twist-lock-lid`.
+- Viewer entry: `/api/cms/presentations/twist-lock-lid/index.html`.
 - Asset bucket: `private-presentations`.
 - Immutable asset prefix: `twist-lock-lid/comparison-05fdc11f409d`.
 
 The exact `presentations.fasthaus.ae` hostname redirects its root to the admin presentation on the same host. The same page also works under the existing website hostname. The admin media studio gains a **Design presentation** link.
 
-Access reuses the existing Fasthaus team password and `isCmsEditor()` check. The new subdomain needs its own sign-in because CMS cookies remain scoped to their host. No new password, identity provider or shared cookie domain is introduced.
+When enabled, access reuses the existing Fasthaus team password and `isCmsEditor()` check. CMS cookies remain scoped to their host. No new password, identity provider or shared cookie domain is introduced.
 
 The protected page contains the existing presentation in a same-origin iframe, retaining the grey canvas, darker sage finish, floating unlock arrow, original K3 camera sequence, labels and Design Version 03. The wrapper adds only navigation back to admin and a full-view link.
 
@@ -58,9 +58,9 @@ The website GitHub repository is public. Keep the entire viewer bundle, includin
 
 The source bundle is the existing Dropbox project's `Website/dist/` folder. It is also included in the previously delivered `Moya-Surf-Clean-3-Website.zip`. Extract the archive outside the website repository. This integration references the reviewed presentation commit `cc276597e01d260c01cfdb5795cfe9428ae68209` and verifies all 30 files against their recorded sizes and SHA-256 hashes.
 
-Every asset request checks the current CMS session before any storage access. Only manifest-listed paths can be fetched, and downloaded bytes must match the reviewed file hash. Responses are private and not cached by the browser or CDN. Storage URLs and service credentials are never returned to the browser. The route applies these checks to images too, even when the global proxy skips an image extension.
+When team sign-in is enabled, every asset request checks the current CMS session before storage access. Only manifest-listed paths can be fetched, and downloaded bytes must match the reviewed file hash. Responses retain private/no-store cache headers even during password-free access. Storage URLs and service credentials are never returned to the browser. The route applies these checks to images too, even when the global proxy skips an image extension.
 
-The migration creates a separate private bucket and a restrictive policy preventing direct object access by anonymous and ordinary authenticated clients. The existing server service client accesses it only after the CMS check. The public product-image bucket is not used.
+The migration creates a separate private bucket and a restrictive policy preventing direct object access by anonymous and ordinary authenticated clients. The existing server service client serves allowlisted files through the presentation route, subject to the access setting above. The public product-image bucket is not used.
 
 ## Deployment sequence
 

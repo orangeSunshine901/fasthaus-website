@@ -1,7 +1,7 @@
 // File metadata only. Viewer/model payload stays in private Storage.
 export const PRIVATE_PRESENTATIONS_BUCKET = "private-presentations";
-// The comparison release restores the existing host-scoped team sign-in.
-export const PRESENTATION_REQUIRES_TEAM_LOGIN = true;
+// Password-free access requested by the owner; set true to restore team sign-in.
+export const PRESENTATION_REQUIRES_TEAM_LOGIN = false;
 
 export const TWIST_LOCK_PRESENTATION = {
   "id": "twist-lock-lid",
