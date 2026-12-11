@@ -38,7 +38,7 @@ export default async function TwistLockPresentationPage() {
       </nav>
       <iframe
         src={presentationUrl}
-        title="Twist-lock lid, Design Version 03"
+        title="Twist-lock lid, original and Design Version 03 comparison"
         allow="fullscreen"
         allowFullScreen
         referrerPolicy="same-origin"

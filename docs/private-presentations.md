@@ -1,12 +1,28 @@
 # Private design presentation
 
-Deployed on 11 December 2026 through the existing Fasthaus GitHub/Vercel workflow. The owner subsequently requested temporary access without team sign-in. The presentation page and all allowlisted viewer assets now permit signed-out visitors. The rest of admin still requires its existing team login.
+The original / Design Version 03 comparison release restores the existing Fasthaus team sign-in, replacing the earlier temporary public-access setting. Both the page and every direct asset request require the current CMS editor session.
 
-## Temporary public access
+## Original / Design Version 03 comparison
 
-`PRESENTATION_REQUIRES_TEAM_LOGIN` in `lib/presentations/twist-lock-lid.ts` is currently `false`. Set it to `true` and redeploy to restore the existing team-session checks on both the page and every asset request. There is no automatic expiry.
+- Three modes: Original design, Design Version 03, and Compare designs.
+- Compare displays equal desktop panes (Original left), stacked on mobile. Cameras link by default and can be unlinked. Shared controls cover assembled, inspection spacing, cutaway, labels and reset.
+- Functional selection highlights mapped members and explains differences, including where no direct counterpart exists. These are model-based descriptions, not engineering performance claims.
+- The reviewed Version 03 geometry, K3 camera/component data, presentation settings, arrow helper and tour implementation are retained unchanged. Its tour remains in the individual Version 03 mode.
+- The original export was inspected with Blender 5.3.1 and retains its own authored assembly sequence. Later changing section geometry is omitted; the interactive cutaway remains available.
+- Both source models record millimetre source units and export in metres/+Y-up. Comparison uses a single physical scale and reference transform. Explosion offsets are explicitly inspection spacing, not a verified mechanical sequence.
+- Current immutable prefix: `twist-lock-lid/comparison-05fdc11f409d` (42 allowlisted files). Previous `twist-lock-lid/v03-cc276597` remains available for recovery. Do not change a bucket to public or revert authentication when rolling back assets.
+- The complete payload, export scripts, source inspection and release notes are kept in the existing private Dropbox Website folder, outside this public repository and `public/`.
+- The importer verifies original and newer viewer/model files and rejects anonymous Storage access before and after upload. The existing private bucket and restrictive policies are unchanged; no database migration is needed for this asset update.
 
-The Supabase bucket and policies remain private. The server serves only the reviewed allowlist with integrity checks and no-store headers; the presentation payload stays outside Git and `public/`. Visitors can view and download the allowlisted files through the presentation URLs while this temporary setting is active. Earlier signed-out `401` results below describe the initial protected deployment, before this owner-requested change.
+Run comparison tests with the private bundle available:
+
+```sh
+PRESENTATION_BUNDLE_DIR=/absolute/private/path/bundle npm test
+node --experimental-strip-types scripts/upload-private-presentation.ts \
+  --from /absolute/private/path/bundle --dry-run
+```
+
+Tests cover bundle integrity, source units/node membership, counterpart mappings, camera linking/independence, pending selection replay, state clearing, physical transforms, material refresh on mode changes and foreign-message rejection. Without the private bundle, those optional payload checks skip; the authentication/allowlist release check still runs. Final deployment details and browser limits belong in the Dropbox release-status note.
 
 ## Initial protected deployment — 11 December 2026
 
@@ -24,11 +40,11 @@ The Supabase bucket and policies remain private. The server serves only the revi
 
 ## Addresses and access
 
-- Live entry point: `https://presentations.fasthaus.ae/` (temporarily available without team sign-in).
+- Entry point: `https://presentations.fasthaus.ae/` (requires team sign-in).
 - Protected page: `/admin/presentations/twist-lock-lid`.
 - Protected viewer entry: `/api/cms/presentations/twist-lock-lid/index.html`.
 - Asset bucket: `private-presentations`.
-- Immutable asset prefix: `twist-lock-lid/v03-cc276597`.
+- Immutable asset prefix: `twist-lock-lid/comparison-05fdc11f409d`.
 
 The exact `presentations.fasthaus.ae` hostname redirects its root to the admin presentation on the same host. The same page also works under the existing website hostname. The admin media studio gains a **Design presentation** link.
 

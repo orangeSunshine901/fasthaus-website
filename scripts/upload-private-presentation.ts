@@ -35,7 +35,7 @@ async function main() {
     files.push({ asset, data });
   }
   console.log(
-    `Verified ${files.length} files for Design Version ${TWIST_LOCK_PRESENTATION.designVersion}.`
+    `Verified ${files.length} files for the original / Design Version ${TWIST_LOCK_PRESENTATION.designVersion} comparison.`
   );
   if (values["dry-run"]) {
     console.log("Dry run complete. No network requests or uploads were made.");
@@ -117,7 +117,10 @@ async function main() {
     console.log(`Saved and verified ${asset.path}`);
   }
 
-  for (const name of ["index.html", "assets/clean3.glb", "assets/k3-camera-tour.json"]) {
+  for (const name of [
+    "index.html", "comparison.js", "assets/clean3.glb", "assets/k3-camera-tour.json",
+    "assets/original.glb", "assets/original-camera-tour.glb", "assets/comparison-map.json",
+  ]) {
     await verifyAnonymousDenial(`${TWIST_LOCK_PRESENTATION.storagePrefix}/${name}`);
   }
   console.log(
