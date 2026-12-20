@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -20,8 +20,6 @@ import DirhamPrice from "@/components/ui/DirhamPrice";
 import { Spinner } from "@/components/ui/spinner";
 import ShippingNotification from "@/components/checkout/ShippingNotification";
 import { useCartStore } from "@/lib/store/cart";
-import { capture } from "@/lib/analytics/client";
-import { analyticsEvents } from "@/lib/analytics/events";
 import { metaCheckoutAttribution } from "@/lib/analytics/meta-client";
 import { formatPhoneInput } from "@/lib/checkout/phone-input";
 import { CHECKOUT_DISCOUNTS_ENABLED } from "@/lib/promotions";
@@ -155,15 +153,6 @@ export default function CheckoutPage() {
   // Quantities freeze while an add is still optimistic or payment has started.
   const quantityLocked = (item: (typeof items)[number]) =>
     purchasing || pending.includes(item.id) || item.itemId.startsWith("optimistic:");
-
-  useEffect(() => {
-    if (items.length > 0)
-      capture(analyticsEvents.checkoutStarted, {
-        item_count: items.reduce((sum, item) => sum + item.quantity, 0),
-        cart_value: totalValue,
-        currency: "AED",
-      });
-  }, [items, totalValue]);
 
   async function requestCheckoutSession(): Promise<CheckoutSession> {
     const [firstName, ...lastNameParts] = fullName.trim().split(/\s+/);

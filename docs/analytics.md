@@ -15,14 +15,15 @@ Set `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` and `NEXT_PUBLIC_POSTHOG_HOST` (EU defau
 | Event | Trigger | Key properties |
 | --- | --- | --- |
 | `collection_viewed` | Collection/category loads | `collection`, `product_count` |
-| `product_impression` | Product card renders | product identity, category, price, currency |
-| `product_viewed` | PDP loads | product identity, category/collection, price, stock, made-to-order |
+| `product_impression` | At least half of the card image becomes visible after analytics consent, once per mounted card | product identity, default variant, category, price, currency |
+| `product_link_clicked` | Card image, title or collection hero link clicked | source, product name, destination |
+| `product_viewed` | Product page visible after consent, once per product per mount | product identity, selected variant, category/collection, price, stock, made-to-order |
 | `product_option_selected` | Colour changes | product ID, option type/value, price |
 | `product_image_viewed` | Gallery image selected | product ID, image index |
 | `addon_selected` | Add-on selected | product/add-on identity, price, currency |
 | `product_added_to_cart` | Add to cart / buy now | product identity, price, quantity, cart value |
 | `cart_viewed` | Non-empty cart loads/changes | item count, cart value, currency |
-| `checkout_started` | Checkout click/page | item count, cart value, currency |
+| `checkout_started` | One entry to /checkout with a loaded, nonempty cart, no pending mutations and analytics consent | item count, cart value before discount, currency |
 | `purchase_completed` | Confirmed order page loads with Analytics consent | order ID, revenue, currency, item count |
 | `enquiry_started` | Contact submit starts | none |
 | `enquiry_submitted` | Contact API succeeds | none |

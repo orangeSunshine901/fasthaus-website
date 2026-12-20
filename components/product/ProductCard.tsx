@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import Image, { getImageProps } from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -10,6 +10,7 @@ import DirhamPrice from "@/components/ui/DirhamPrice";
 import { Spinner } from "@/components/ui/spinner";
 import { useCartStore } from "@/lib/store/cart";
 import { capture } from "@/lib/analytics/client";
+import { useAnalyticsConsent } from "@/providers/AnalyticsConsentContext";
 import { analyticsEvents } from "@/lib/analytics/events";
 
 type Props = {
@@ -29,6 +30,9 @@ const badgeStyles: Record<string, { bg: string; color: string; border?: string }
 };
 
 export default function ProductCard({ product, compact = false, designNote }: Props) {
+  const consent = useAnalyticsConsent();
+  const cardImage = useRef<HTMLAnchorElement>(null);
+  const lastImpression = useRef<string | null>(null);
   const clipId = useId();
   const [hovered, setHovered] = useState(false);
   const defaultVariant = product.variants[0];
@@ -42,14 +46,35 @@ export default function ProductCard({ product, compact = false, designNote }: Pr
   const adding = useCartStore((s) => s.pending.includes(selectedVariant.id));
 
   useEffect(() => {
-    capture(analyticsEvents.productImpression, {
-      product_id: product.id,
+    const image = cardImage.current;
+    if (consent !== "granted" || !image || typeof IntersectionObserver === "undefined") return;
+    const key = product.id + ":" + defaultVariant.id;
+    if (lastImpression.current === key) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting || entry.intersectionRatio < 0.5 || lastImpression.current === key) return;
+      lastImpression.current = key;
+      observer.disconnect();
+      capture(analyticsEvents.productImpression, {
+        product_id: product.id,
+        product_name: product.name,
+        category: product.category,
+        variant_id: defaultVariant.id,
+        price: defaultVariant.price,
+        currency: "AED",
+      });
+    }, { threshold: 0.5 });
+    observer.observe(image);
+    return () => observer.disconnect();
+  }, [consent, defaultVariant.id, defaultVariant.price, product.category, product.id, product.name]);
+
+  function trackProductLink(source: "card_image" | "card_title") {
+    capture(analyticsEvents.productLinkClicked, {
+      source,
       product_name: product.name,
-      category: product.category,
-      price: defaultVariant.price,
-      currency: "AED",
+      variant_id: selectedVariant.id,
+      destination: productHref,
     });
-  }, [defaultVariant.price, product.category, product.id, product.name]);
+  }
 
   function handleVariantSelect(variant: ProductVariant) {
     if (variant.id === selectedVariant.id) return;
@@ -92,7 +117,9 @@ export default function ProductCard({ product, compact = false, designNote }: Pr
   return (
     <div className="relative">
       <Link
+        ref={cardImage}
         href={productHref}
+        onClick={() => trackProductLink("card_image")}
         className="group block"
         aria-label={`View ${product.name} in ${selectedVariant.color}`}
       >
@@ -235,6 +262,7 @@ export default function ProductCard({ product, compact = false, designNote }: Pr
       <div className="mt-3 space-y-1.5">
         <Link
           href={productHref}
+          onClick={() => trackProductLink("card_title")}
           className={
             compact
               ? "flex flex-wrap items-baseline justify-between gap-x-2"

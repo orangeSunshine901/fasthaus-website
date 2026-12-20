@@ -283,13 +283,6 @@ export default function CartPage() {
             <div className="flex flex-col gap-2.5">
               <Link
                 href="/checkout"
-                onClick={() =>
-                  capture(analyticsEvents.checkoutStarted, {
-                    item_count: itemCount,
-                    cart_value: total(),
-                    currency: "AED",
-                  })
-                }
                 className="btn btn-primary flex h-[52px] w-full items-center justify-center gap-1"
               >
                 <span>Checkout -</span>

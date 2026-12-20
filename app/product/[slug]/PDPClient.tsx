@@ -13,6 +13,7 @@ import ProductTabs, { type ProductTab } from "@/components/product/pdp/ProductTa
 import { capture } from "@/lib/analytics/client";
 import { analyticsEvents } from "@/lib/analytics/events";
 import { productItem, pushEcommerceEventWhenConsentReady } from "@/lib/analytics/ecommerce";
+import { useAnalyticsConsent } from "@/providers/AnalyticsConsentContext";
 import { hasMobileCollectionExposureInSession } from "@/lib/analytics/mobile-collection-layout";
 
 export default function PDPClient({
@@ -22,6 +23,8 @@ export default function PDPClient({
   product: Product;
   initialVariantId: string;
 }) {
+  const consent = useAnalyticsConsent();
+  const viewedProduct = useRef<string | null>(null);
   const searchParams = useSearchParams();
   const selectedVariant = product.variants.find(
     (variant) => variant.id === (searchParams.get("variant") ?? initialVariantId)
@@ -52,18 +55,22 @@ export default function PDPClient({
   }, []);
 
   useEffect(() => {
+    // A direct visit can render before Silktide restores the visitor's choice.
+    if (consent !== "granted" || viewedProduct.current === product.id) return;
+    viewedProduct.current = product.id;
     capture(analyticsEvents.productViewed, {
       product_id: product.id,
       product_name: product.name,
       category: product.category,
       collection: product.category,
-      price: product.variants[0].price,
+      variant_id: selectedVariant.id,
+      price: selectedVariant.price,
       currency: "AED",
-      stock_status: product.variants[0].stock > 0 ? "in_stock" : "out_of_stock",
+      stock_status: selectedVariant.stock > 0 ? "in_stock" : "out_of_stock",
       made_to_order: true,
       from_mobile_collection_experiment: hasMobileCollectionExposureInSession() || undefined,
     });
-  }, [product]);
+  }, [consent, product, selectedVariant]);
 
   // GA4 view_item: once per page view and again whenever the shopper switches variant.
   useEffect(

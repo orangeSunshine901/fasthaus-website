@@ -466,14 +466,7 @@ export default function CartDrawer() {
                   </div>
                   <Link
                     href="/checkout"
-                    onClick={() => {
-                      capture(analyticsEvents.checkoutStarted, {
-                        item_count: count,
-                        cart_value: total(),
-                        currency: "AED",
-                      });
-                      closeDrawer();
-                    }}
+                    onClick={closeDrawer}
                     className="flex h-[52px] items-center justify-center gap-1.5 rounded-[12px] text-[16px] font-bold text-white transition-[filter] hover:brightness-95"
                     style={{ backgroundColor: "var(--color-accent-amber)" }}
                   >

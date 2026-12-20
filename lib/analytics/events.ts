@@ -1,5 +1,6 @@
 export const analyticsEvents = {
   collectionViewed: "collection_viewed",
+  productLinkClicked: "product_link_clicked",
   productViewed: "product_viewed",
   productOptionSelected: "product_option_selected",
   productImageViewed: "product_image_viewed",

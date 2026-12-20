@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type TouchEvent } from "react";
 import Image, { getImageProps } from "next/image";
 import Link from "next/link";
+import { capture } from "@/lib/analytics/client";
+import { analyticsEvents } from "@/lib/analytics/events";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
@@ -929,6 +931,11 @@ export default function CollectionHero({ slides, belowGrid = false }: Collection
               </motion.p>
               <Link
                 href={activeSlide.href}
+                onClick={() => capture(analyticsEvents.productLinkClicked, {
+                  source: "collection_hero",
+                  product_name: activeSlide.lampName,
+                  destination: activeSlide.href,
+                })}
                 className="border border-white pointer-events-auto relative inline-flex md:translate-y-[26px] cursor-pointer items-center justify-center gap-1 overflow-hidden rounded-full px-4 py-2 transition-transform duration-300 ease-in-out hover:scale-[1.03]"
                 aria-label={`View ${activeSlide.lampName} in ${activeSlide.colorName}`}
               >
