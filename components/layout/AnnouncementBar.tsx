@@ -1,16 +1,37 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useSyncExternalStore, type CSSProperties } from "react";
 import { BadgePercent, Gift, Truck, Leaf, Shield } from "lucide-react";
 import { GIFT_WITH_ORDER_ENABLED } from "@/lib/promotions";
 import { currentWhiteFridayOffer, initialWhiteFridayOffer, subscribeToWhiteFridayOffer } from "@/lib/white-friday";
 import AnnouncementRibbon from "@/components/animata/container/announcement-ribbon";
+import styles from "./AnnouncementBar.module.css";
 
 const items = [
   { icon: Truck, label: "Free shipping" },
   { icon: Leaf, label: "Eco-friendly materials" },
   { icon: Shield, label: "1-year warranty" },
 ];
+
+// Fixed variation keeps the server and client markup identical while staggering the fall.
+const snowflakes = Array.from({ length: 28 }, (_, index) => ({
+  left: `${((index * 17) % 28 + 0.5) / 28 * 100}%`,
+  "--snow-size": `${1.5 + (index * 7 % 5) * 0.35}px`,
+  "--snow-duration": `${6 + (index * 3 % 7) * 0.7}s`,
+  "--snow-delay": `${-(index * 1.73 % 10.2)}s`,
+  "--snow-drift": `${(index * 7 % 21) - 10}px`,
+  "--snow-opacity": 0.4 + (index * 3 % 5) * 0.05,
+}) as CSSProperties);
+
+function AnnouncementSnow() {
+  return (
+    <div className={styles.snow} aria-hidden="true">
+      {snowflakes.map((style, index) => (
+        <span key={index} className={styles.snowflake} style={style} />
+      ))}
+    </div>
+  );
+}
 
 export default function AnnouncementBar({
   revealOnFirstScroll = false,
@@ -29,7 +50,7 @@ export default function AnnouncementBar({
   return (
     <>
       <AnnouncementRibbon
-        className="md:hidden"
+        className="isolate md:hidden"
         data-home-announcement-reveal-item={revealOnFirstScroll ? "" : undefined}
         message={
           <div className="flex items-center gap-8 px-4 text-[var(--color-text-primary)]">
@@ -41,12 +62,15 @@ export default function AnnouncementBar({
             ))}
           </div>
         }
-      />
+      >
+        <AnnouncementSnow />
+      </AnnouncementRibbon>
       <div
         data-home-announcement-reveal-item={revealOnFirstScroll ? "" : undefined}
-        className="hidden h-11 w-full items-center bg-[#ff7a1a] px-4 text-[var(--color-text-primary)] md:flex"
+        className="relative isolate hidden h-11 w-full items-center overflow-hidden bg-[#ff7a1a] px-4 text-[var(--color-text-primary)] md:flex"
       >
-        <div className="mx-auto flex w-full max-w-[1280px] items-center justify-center gap-8 lg:gap-12">
+        <AnnouncementSnow />
+        <div className="relative z-10 mx-auto flex w-full max-w-[1280px] items-center justify-center gap-8 lg:gap-12">
           <span className="flex shrink-0 items-center gap-1.5 text-xs font-normal">
             <LeadIcon size={14} aria-hidden="true" />
             {lead.label}

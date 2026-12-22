@@ -39,6 +39,7 @@ export default function AnnouncementRibbon({
   repeat = 5,
   pauseOnHover = true,
   className,
+  children,
   ...props
 }: AnnouncementRibbonProps) {
   const content = message ?? <DefaultMessage />;
@@ -53,7 +54,8 @@ export default function AnnouncementRibbon({
       )}
       {...props}
     >
-      <div className="flex-1 overflow-hidden">
+      {children}
+      <div className="relative z-10 flex-1 overflow-hidden">
         <Marquee repeat={repeat} applyMask={false}>
           {content}
         </Marquee>

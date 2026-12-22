@@ -113,7 +113,7 @@ export default async function HomePage() {
           {/* <div className="absolute inset-0 bg-[linear-gradient(to_top,rgba(0,0,0,1)_0%,rgba(0,0,0,0.55)_1%,rgba(0,0,0,0.18)_5%,rgba(0,0,0,0.10)_7%)]" /> */}
 
           {/* One hero block for every breakpoint so the page renders a single H1. */}
-          <div className="container-page absolute bottom-[10%] left-1/2 z-10 -translate-x-1/2 md:bottom-auto md:top-[520px]">
+          <div className="container-page absolute bottom-[10%] left-1/2 z-10 -translate-x-1/2 md:bottom-auto md:top-[420px]">
             <div
               data-home-reveal-item
               className="flex max-w-100 flex-col items-start gap-3.5 md:max-w-none md:gap-6"
@@ -212,10 +212,10 @@ export default async function HomePage() {
                         src={step.icon}
                         alt=""
                         width={24}
-                      height={24}
-                      aria-hidden="true"
-                      className="h-6 w-6"
-                      style={{ aspectRatio: "1 / 1" }}
+                        height={24}
+                        aria-hidden="true"
+                        className="h-6 w-6"
+                        style={{ aspectRatio: "1 / 1" }}
                       />
                     </div>
                     <Image
