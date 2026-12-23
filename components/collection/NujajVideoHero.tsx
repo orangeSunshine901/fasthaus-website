@@ -52,6 +52,8 @@ export default function NujajVideoHero() {
     }
     const observer = new IntersectionObserver(([entry]) => {
       inView = entry.isIntersecting;
+      // Keep both the play control and the product link reachable, even while paused.
+      player.toggleAttribute("data-defer-game-invitation", inView);
       sync();
     });
     syncPlayback.current = sync;
@@ -62,6 +64,7 @@ export default function NujajVideoHero() {
     return () => {
       syncPlayback.current = () => {};
       observer.disconnect();
+      player.removeAttribute("data-defer-game-invitation");
       portrait.removeEventListener("change", sync);
       reduced.removeEventListener("change", sync);
       document.removeEventListener("visibilitychange", sync);

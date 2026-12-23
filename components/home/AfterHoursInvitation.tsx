@@ -40,6 +40,8 @@ export default function AfterHoursInvitation() {
         return;
       }
       if (seen.current || elapsed.current < AFTER_HOURS_DELAY_MS) return;
+      // Defer the first impression without resetting the shopper's elapsed time.
+      if (document.querySelector("[data-defer-game-invitation]")) return;
       seen.current = true;
       try { sessionStorage.setItem(AFTER_HOURS_SESSION_KEY, "1"); } catch {}
       setVisible(true);
