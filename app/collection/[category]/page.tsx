@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import ShopLayout from "@/components/layout/ShopLayout";
-import ProductCard from "@/components/product/ProductCard";
+import CollectionExperience from "@/components/collection/CollectionExperience";
 import Link from "next/link";
 import CollectionViewed from "@/components/analytics/CollectionViewed";
 import Breadcrumbs from "@/components/seo/Breadcrumbs";
@@ -44,51 +44,33 @@ export default async function CategoryPage({ params }: { params: Promise<{ categ
     (await getMediaProducts()).filter((product) => product.category === category.slug)
   );
 
+  const breadcrumbs = (
+    <Breadcrumbs
+      items={[
+        { name: "Home", path: "/" },
+        { name: "Collection", path: "/collection" },
+        { name: category.name, path: `/collection/${category.slug}` },
+      ]}
+    />
+  );
   return (
     <ShopLayout>
       <CollectionViewed collection={category.slug} productCount={products.length} />
-      <div className="container-page py-8 md:py-12">
-        <Breadcrumbs
-          items={[
-            { name: "Home", path: "/" },
-            { name: "Collection", path: "/collection" },
-            { name: category.name, path: `/collection/${category.slug}` },
-          ]}
-        />
-
-        {/* Page header */}
-        <div className="mb-8">
-          <div>
-            <h1 className="type-display-xl" style={{ color: "var(--color-text-primary)" }}>
-              {category.name}
-            </h1>
-            <p className="type-body-sm mt-1" style={{ color: "var(--color-text-secondary)" }}>
-              {category.description}
-            </p>
-            <p className="type-body-sm mt-1" style={{ color: "var(--color-text-secondary)" }}>
-              {products.length} {products.length === 1 ? "product" : "products"}
-            </p>
-          </div>
-        </div>
-
-        {/* Product grid / empty state */}
-        {products.length > 0 ? (
-          <div className="grid grid-cols-2 gap-4 md:gap-6 xl:grid-cols-4">
-            {products.map((product) => (
-              <ProductCard key={`${product.id}-${product.variants[0].id}`} product={product} />
-            ))}
-          </div>
-        ) : (
+      {products.length ? (
+        <CollectionExperience products={products} title={category.name} breadcrumbs={breadcrumbs} />
+      ) : (
+        <div className="container-page py-12">
+          {breadcrumbs}
+          <h1 className="type-display-xl">{category.name}</h1>
+          <p className="type-body-sm mt-1">{category.description}</p>
           <div className="text-center py-24">
-            <p className="type-display-sm mb-4" style={{ color: "var(--color-text-primary)" }}>
-              No products found
-            </p>
+            <p className="type-display-sm mb-4">No products found</p>
             <Link href="/collection" className="btn btn-primary">
               Browse all products
             </Link>
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </ShopLayout>
   );
 }

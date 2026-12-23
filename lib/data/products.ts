@@ -937,25 +937,34 @@ export function getProductBySlug(slug: string): Product | undefined {
   return PRODUCTS.find((p) => p.slug === slug);
 }
 
+// Only the collection splits featured finishes out. Product pages, the cart and
+// the product feed continue to share the original variants and their stock.
 export function getCollectionProducts(products: Product[]): Product[] {
-  return products.flatMap((product) => {
-    const smoke = product.variants.find((variant) => variant.id === "1-smoke-grey");
-    if (smoke) {
-      return [
-        product,
-        {
-          ...product,
-          collectionTitle: `${product.name} ${smoke.color}`,
-          badge: "NEW" as const,
-          variants: [smoke],
-        },
-      ];
-    }
-    const weave = product.variants.find((variant) => variant.id === "3-pink-weave");
-    return weave
-      ? [product, { ...product, name: "NASAQ WEAVE", badge: "NEW" as const, variants: [weave] }]
-      : [product];
+  const featured = new Set(["3-pink-weave", "1-smoke-grey"]);
+  const cards = products.flatMap((product): Product[] => {
+    const standard = product.variants.filter((variant) => !featured.has(variant.id));
+    const editions = product.variants.filter((variant) => featured.has(variant.id));
+    if (!editions.length) return standard.length ? [product] : [];
+    return [
+      ...(standard.length ? [{ ...product, variants: standard }] : []),
+      ...editions.map((variant): Product => ({
+        ...product,
+        ...(variant.id === "3-pink-weave"
+          ? { name: "NASAQ WEAVE" }
+          : { collectionTitle: product.name + " " + variant.color }),
+        badge: "NEW",
+        variants: [variant],
+      })),
+    ];
   });
+  const order: Record<string, number> = {
+    "nasaq-lamp": 0,
+    "nujaj-desk-lamp": 1,
+    "3-pink-weave": 2,
+    "1-smoke-grey": 3,
+  };
+  const rank = (card: Product) => order[card.variants[0].id] ?? order[card.slug] ?? 4;
+  return cards.sort((a, b) => rank(a) - rank(b));
 }
 
 export function getFeaturedProducts(products: Product[] = PRODUCTS): Product[] {

@@ -1,0 +1,164 @@
+.collection {
+  padding-block: 28px 64px;
+  scroll-margin-top: 72px;
+}
+
+.heading {
+  position: sticky;
+  top: 65px;
+  z-index: 5;
+  padding-block: 5px;
+  background-color: var(--color-bg);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.intro > p {
+  color: var(--color-text-secondary);
+}
+
+.lightSwitch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.track {
+  position: relative;
+  display: block;
+  height: 30px;
+  width: 54px;
+  background: var(--color-text-primary);
+  border-radius: var(--radius-full);
+  transition: background-color 180ms ease;
+}
+
+.thumb {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--color-bg);
+  transition: transform 200ms ease-out;
+}
+
+.lightSwitch[aria-checked="true"] .track {
+  background: var(--color-highlight);
+}
+
+.lightSwitch[aria-checked="true"] .thumb {
+  transform: translateX(24px);
+}
+
+.promises {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 26px;
+  font-size: 14px;
+  margin: 16px 0 24px;
+}
+
+.promises > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.promises svg {
+  stroke-width: 1.6;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 40px 24px;
+}
+
+/* Match the main navigation height and keep the switch within this section. */
+.grid :is(a, button) {
+  scroll-margin-top: 135px;
+}
+
+@media (min-width: 1024px) and (max-height: 849px) {
+  .collection {
+    padding-block-start: 12px;
+  }
+  .collection > nav {
+    margin-bottom: 0;
+  }
+  .heading h1 {
+    font-size: 32px;
+    line-height: 40px;
+  }
+  .intro {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 2px 0 14px;
+  }
+  .promises {
+    margin: 0;
+    gap: 15px;
+  }
+  .intro > p,
+  .promises {
+    font-size: 14px;
+    line-height: 20px;
+  }
+}
+
+@media (max-width: 767px) {
+  .collection {
+    padding-block: 16px 40px;
+  }
+  .heading {
+    top: 57px;
+    gap: 6px 8px;
+  }
+  .heading h1 {
+    font-size: 28px;
+    line-height: 1.15;
+  }
+  .lightSwitch {
+    font-size: 13px;
+    gap: 7px;
+  }
+  .promises {
+    font-size: 12px;
+    line-height: 17px;
+    gap: 6px 16px;
+    margin: 12px 0 18px;
+  }
+  .promises svg {
+    width: 15px;
+  }
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 12px;
+  }
+}
+
+@media (max-width: 372px) {
+  .heading h1 {
+    font-size: 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track,
+  .thumb {
+    transition: none;
+  }
+}

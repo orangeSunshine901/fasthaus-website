@@ -16,7 +16,9 @@ test("pink weave gets a New collection card linked to its canonical Nasaq varian
   const cards = getCollectionProducts(PRODUCTS);
   const card = cards.find((product) => product.name === "NASAQ WEAVE")!;
   assert.equal(cards.length, PRODUCTS.length + 2);
-  assert.equal(cards[0], nasaq);
+  assert.equal(cards[0].id, nasaq.id);
+  assert.equal(cards[0].variants.includes(variant), false);
+  assert.ok(nasaq.variants.includes(variant));
   assert.equal(card.id, nasaq.id);
   assert.equal(card.slug, nasaq.slug);
   assert.equal(card.badge, "NEW");
@@ -43,7 +45,9 @@ test("Smoke Grey has its own collection card and shares the Nujaj variant used a
   const grey = nujaj.variants.find((variant) => variant.id === "1-smoke-grey")!;
   const cards = getCollectionProducts([nujaj]);
   assert.equal(cards.length, 2);
-  assert.equal(cards[0], nujaj);
+  assert.equal(cards[0].id, nujaj.id);
+  assert.equal(cards[0].variants.includes(grey), false);
+  assert.ok(nujaj.variants.includes(grey));
   assert.equal(cards[0].variants[0].id, "1-matcha");
   assert.equal(cards[1].collectionTitle, "NUJĀJ Smoke Grey");
   assert.equal(cards[1].badge, "NEW");

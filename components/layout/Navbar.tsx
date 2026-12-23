@@ -122,6 +122,7 @@ export default function Navbar({ revealOnFirstScroll = false }: { revealOnFirstS
   const [hiddenMainNavPath, setHiddenMainNavPath] = useState<string | null>(null);
   const pathname = usePathname();
   const isHomePage = pathname === "/";
+  const isCollection = pathname === "/collection" || pathname.startsWith("/collection/");
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   const isAboutPage = pathname === "/about";
   const isContactPage = pathname === "/contact";
@@ -132,10 +133,8 @@ export default function Navbar({ revealOnFirstScroll = false }: { revealOnFirstS
     pathname === "/" ||
     isAboutPage ||
     pathname === "/contact" ||
-    pathname === "/collection" ||
-    pathname.startsWith("/collection/") ||
     isProductPage;
-  const desktopTextColor = isProductPage ? "var(--product-nav-color)" : "#FFFDF5";
+  const desktopTextColor = isCollection ? "var(--color-text-primary)" : isProductPage ? "var(--product-nav-color)" : "#FFFDF5";
   const homeMobileOverlay = isHomePage && !homeHeroPassed;
   const floatingNavItems = [
     { name: "collection", link: "/collection", megaMenu: <CollectionMegaMenuContent /> },
@@ -267,6 +266,7 @@ export default function Navbar({ revealOnFirstScroll = false }: { revealOnFirstS
                     isAboutPage ? "sticky top-0 md:relative" : "relative"
                   )
                 : cn("z-40 w-full", isLegalPage ? "relative" : "sticky top-0"),
+          isCollection && "border-b border-[var(--color-border)] bg-white",
           aboutMainNavHidden && "md:pointer-events-none md:opacity-0"
         )}
       >
@@ -319,21 +319,22 @@ export default function Navbar({ revealOnFirstScroll = false }: { revealOnFirstS
         {/* Desktop nav — logo | links | icons */}
         <div
           data-home-reveal-item={revealOnFirstScroll ? "" : undefined}
-          className="relative mx-auto hidden h-16 w-full md:flex xl:max-w-[1240px] xl:translate-y-8"
+          className={cn("relative mx-auto hidden h-16 w-full md:flex", isCollection ? "max-w-[1280px]" : "xl:max-w-[1240px] xl:translate-y-8")}
         >
           {/* Glass background layer — clipped separately so the blur doesn't leak past the rounded corners on hover-triggered repaints */}
           <div
             aria-hidden="true"
+            hidden={isCollection}
             className="glass-surface pointer-events-none absolute inset-0 overflow-hidden xl:rounded-[24px]"
           />
           <div
-            className="relative flex h-full w-full items-center justify-center px-8"
+            className={cn("relative flex h-full w-full items-center justify-center px-8", isCollection && "md:max-lg:px-6")}
             style={{ color: desktopTextColor }}
           >
-            <div className="flex h-full w-full max-w-[1148px] items-center justify-between">
+            <div className={cn("flex h-full w-full items-center justify-between", !isCollection && "max-w-[1148px]")}>
               <Link href="/" className="flex flex-1 items-center justify-start">
                 <Image
-                  src="/fasthaus-logo-final-ivory.svg"
+                  src={isCollection ? "/fasthaus-logo-final.svg" : "/fasthaus-logo-final-ivory.svg"}
                   alt="Fasthaus"
                   width={128}
                   height={26}
@@ -416,7 +417,7 @@ export default function Navbar({ revealOnFirstScroll = false }: { revealOnFirstS
 
               {/* Right icons */}
               <div className="flex flex-1 items-center justify-end">
-                <div className="flex w-24 items-center justify-center gap-6">
+                <div className={cn("flex w-24 items-center gap-6", isCollection ? "justify-end" : "justify-center")}>
                   {/* <Link href="/shop" aria-label="Search" className="inline-flex h-6 w-6 items-center justify-center">
                   <Search size={22} className="transition-opacity hover:opacity-70" />
                 </Link> */}
