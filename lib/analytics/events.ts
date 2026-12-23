@@ -1,3 +1,5 @@
+export const collectionLayout = "light-switch";
+
 export const analyticsEvents = {
   collectionViewed: "collection_viewed",
   collectionLightChanged: "collection_light_changed",

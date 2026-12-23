@@ -14,7 +14,6 @@ import { capture } from "@/lib/analytics/client";
 import { analyticsEvents } from "@/lib/analytics/events";
 import { productItem, pushEcommerceEventWhenConsentReady } from "@/lib/analytics/ecommerce";
 import { useAnalyticsConsent } from "@/providers/AnalyticsConsentContext";
-import { hasMobileCollectionExposureInSession } from "@/lib/analytics/mobile-collection-layout";
 
 export default function PDPClient({
   product,
@@ -68,7 +67,6 @@ export default function PDPClient({
       currency: "AED",
       stock_status: selectedVariant.stock > 0 ? "in_stock" : "out_of_stock",
       made_to_order: true,
-      from_mobile_collection_experiment: hasMobileCollectionExposureInSession() || undefined,
     });
   }, [consent, product, selectedVariant]);
 
@@ -100,6 +98,9 @@ export default function PDPClient({
     });
     if (added)
       capture(analyticsEvents.productAddedToCart, {
+        source: "product_detail",
+        variant_id: selectedVariant.id,
+        variant_color: selectedVariant.color,
         product_id: product.id,
         product_name: product.name,
         category: product.category,
@@ -142,6 +143,9 @@ export default function PDPClient({
     // Let Next.js sync the URL with its router, including Back from checkout.
     window.history.replaceState(null, "", url);
     capture(analyticsEvents.productOptionSelected, {
+      source: "product_detail",
+      variant_id: variant.id,
+      variant_color: variant.color,
       product_id: product.id,
       option_type: "color",
       option_value: variant.color,

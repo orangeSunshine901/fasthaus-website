@@ -5,7 +5,7 @@ import { Lightbulb, LightbulbOff, Truck } from "lucide-react";
 import ProductCard from "@/components/product/ProductCard";
 import type { Product } from "@/lib/data/products";
 import { capture } from "@/lib/analytics/client";
-import { analyticsEvents } from "@/lib/analytics/events";
+import { analyticsEvents, collectionLayout } from "@/lib/analytics/events";
 import styles from "./Collection.module.css";
 
 type Props = { products: Product[]; title: string; breadcrumbs: ReactNode };
@@ -47,6 +47,7 @@ export default function CollectionExperience({ products, title, breadcrumbs }: P
     setSelection(next);
     remember(next);
     capture(analyticsEvents.collectionLightChanged, {
+      layout: collectionLayout,
       lights_on: lit,
       product_count: products.length,
     });
@@ -56,7 +57,7 @@ export default function CollectionExperience({ products, title, breadcrumbs }: P
     <section
       className={`container-page ${styles.collection}`}
       aria-labelledby="collection-title"
-      data-collection-layout="light-switch"
+      data-collection-layout={collectionLayout}
     >
       {breadcrumbs}
       <div className={styles.heading}>

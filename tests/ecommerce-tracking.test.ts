@@ -4,8 +4,9 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import { transformSync } from "esbuild";
 import * as ecommerce from "../lib/analytics/ecommerce.ts";
-import { analyticsEvents } from "../lib/analytics/events.ts";
-import { PRODUCTS } from "../lib/data/products.ts";
+import { analyticsEvents, collectionLayout } from "../lib/analytics/events.ts";
+import { PRODUCTS, getVariantImage } from "../lib/data/products.ts";
+import { collectionPhoto } from "../lib/data/collection-photos.ts";
 import { useCartStore } from "../lib/store/cart.ts";
 
 const lamp = PRODUCTS.find((product) => product.slug === "nasaq-lamp")!;
@@ -31,7 +32,7 @@ test("only a successful increase in cart quantity sends add_to_cart with the cor
   });
   assert.equal(await useCartStore.getState().addItem(item), true);
   // A second request at the stock limit returns the same quantity.
-  await useCartStore.getState().addItem(item);
+  assert.equal(await useCartStore.getState().addItem(item), false);
   assert.deepEqual(dataLayer, [{ ecommerce: null }, {
     event: "add_to_cart",
     ecommerce: { currency: "AED", value: blue.price, items: [{
@@ -64,16 +65,25 @@ function component(t: TestContext, path: string) {
   const cart = {
     pending: [] as string[], loaded: true, items: [item], hydrate: () => {},
     itemCount: () => 1, total: () => blue.price,
+    openDrawer: () => {}, addItem: async () => true,
   };
+  const controls = new Map<string, () => void | Promise<void>>();
+  function jsx(_type: unknown, props: { "aria-label"?: string; onClick?: () => void }) {
+    if (props.onClick && props["aria-label"]) controls.set(props["aria-label"], props.onClick);
+    return null;
+  }
   let cursor = 0;
   const refs: { current: unknown }[] = [];
   const imports: Record<string, unknown> = {
     react: {
       useEffect: (effect: () => unknown) => effect(),
+      useLayoutEffect: () => {},
       useRef: (current: unknown) => refs[cursor++] ??= { current },
       useState: (value: unknown) => [value, () => {}],
     },
-    "react/jsx-runtime": { jsx: () => null, jsxs: () => null },
+    "react/jsx-runtime": { jsx, jsxs: jsx },
+    "@/lib/data/products": { getVariantImage },
+    "@/lib/data/collection-photos": { collectionPhoto },
     "next/navigation": {
       usePathname: () => state.path, useSearchParams: () => new URLSearchParams(), useRouter: () => ({}),
     },
@@ -81,8 +91,7 @@ function component(t: TestContext, path: string) {
     "@/lib/analytics/client": {
       capture: (event: string, props: Record<string, unknown>) => calls.push({ event, props }),
     },
-    "@/lib/analytics/events": { analyticsEvents },
-    "@/lib/analytics/mobile-collection-layout": { hasMobileCollectionExposureInSession: () => false },
+    "@/lib/analytics/events": { analyticsEvents, collectionLayout },
     "@/lib/store/cart": {
       useCartStore: Object.assign((select: (s: typeof cart) => unknown) => select(cart), { getState: () => cart }),
     },
@@ -97,10 +106,72 @@ function component(t: TestContext, path: string) {
   });
   return {
     calls, state, cart, dataLayer: browser.dataLayer,
-    render(props = {}) { cursor = 0; mod.exports.default(props); },
+    render(props = {}) { cursor = 0; controls.clear(); mod.exports.default(props); },
+    click(label: string) {
+      const handler = controls.get(label);
+      assert(handler, label);
+      return handler();
+    },
     remount() { refs.length = 0; },
   };
 }
+
+test("the lights switch records a deliberate change, never the initial state", (t) => {
+  const { calls, render, click } = component(t, "components/collection/CollectionExperience.tsx");
+  render({ products: [lamp], title: "Table lamps" });
+  assert.equal(calls.length, 0);
+  click("Collection lights");
+  assert.deepEqual(calls.map((c) => c.event), ["collection_light_changed"]);
+  assert.equal(calls[0].props.lights_on, true);
+  assert.equal(calls[0].props.product_count, 1);
+});
+
+test("collection actions keep the selected finish and light state, skipping unchanged selections and failed adds", async (t) => {
+  const { calls, cart, render, click } = component(t, "components/product/ProductCard.tsx");
+  const props = { product: lamp, position: 1, lit: true, onSelect: () => {}, onOpen: () => {} };
+  render(props);
+  click("View NASAQ in Cobalt Blue");
+  assert.equal(calls.length, 0);
+  click("View NASAQ in Tangerine");
+  cart.addItem = async () => false;
+  render({ ...props, selectedId: "3-tangerine" });
+  click("View lamp details for NASAQ in Tangerine");
+  await click("Add NASAQ in Tangerine to cart");
+  assert.equal(calls.length, 2);
+  cart.addItem = async () => true;
+  render({ ...props, selectedId: "3-tangerine" });
+  await click("Add NASAQ in Tangerine to cart");
+  assert.deepEqual(calls.map((c) => c.event), [
+    "product_option_selected", "product_link_clicked", "product_added_to_cart",
+  ]);
+  assert.deepEqual(calls.map((c) => c.props.source), [
+    "collection_grid", "card_cta", "collection_quick_add",
+  ]);
+  assert.equal(calls[0].props.option_value, "Tangerine");
+  assert.equal(calls[1].props.destination, "/product/nasaq-lamp?variant=3-tangerine");
+  for (const { props } of calls) {
+    assert.equal(props.variant_id, "3-tangerine");
+    assert.equal(props.variant_color, "Tangerine");
+    assert.equal(props.lights_on, true);
+    assert.equal(props.layout, "light-switch");
+  }
+});
+
+test("homepage and collection film clicks have distinct sources for the same finish", (t) => {
+  const { calls, render, click } = component(t, "components/collection/EditorialProductLink.tsx");
+  for (const source of ["home_launch", "collection_hero"]) {
+    render({ source, productId: "1", name: "NUJĀJ", colour: "Smoke Grey",
+      slug: "nujaj-desk-lamp", variantId: "1-smoke-grey", label: "View lamp" });
+    click("View lamp");
+  }
+  assert.deepEqual(calls.map((c) => c.props.source), ["home_launch", "collection_hero"]);
+  assert.equal(calls[0].props.layout, undefined);
+  assert.equal(calls[1].props.layout, "light-switch");
+  for (const { event, props } of calls) {
+    assert.equal(event, "product_link_clicked");
+    assert.equal(props.destination, "/product/nujaj-desk-lamp?variant=1-smoke-grey");
+  }
+});
 
 test("direct visits wait for consent and measure the selected variant once", (t) => {
   const { state, calls, render } = component(t, "app/product/[slug]/PDPClient.tsx");

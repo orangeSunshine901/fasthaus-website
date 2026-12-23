@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, PackageOpen, ShieldCheck, Truck } from "lucide-react";
 import NujajVideoHero from "./NujajVideoHero";
+import EditorialProductLink from "./EditorialProductLink";
 
 const looks = [
   {
@@ -10,7 +11,9 @@ const looks = [
     alt: "A softly lit tiered shade on a blue base against timber panelling",
     image:
       "/gallery-mobile/gallery-portraits--stack-lamp--stack-lamp-blue-lifestyle-a412000029.webp",
-    href: "/product/nasaq-lamp?variant=3-cobalt-blue",
+    productId: "3",
+    slug: "nasaq-lamp",
+    variantId: "3-cobalt-blue",
   },
   {
     name: "HAMRAH",
@@ -18,7 +21,9 @@ const looks = [
     alt: "A glowing white dome with a cherry red base on a woven mat",
     image:
       "/gallery-mobile/gallery-portraits--pearl-lamp--pearl-lamp-red-lifestyle-600f18eebc.webp",
-    href: "/product/hamrah-lamp?variant=4-cherry-red",
+    productId: "4",
+    slug: "hamrah-lamp",
+    variantId: "4-cherry-red",
   },
   {
     name: "KASANE",
@@ -26,7 +31,9 @@ const looks = [
     alt: "Warm light through a pleated shade on a black base",
     image:
       "/gallery-mobile/gallery-portraits--mushroom-lamp--kasane-lamp-black-lifestyle-shot-b1a3ac4b3f.webp",
-    href: "/product/kasane-lamp?variant=2-black",
+    productId: "2",
+    slug: "kasane-lamp",
+    variantId: "2-black",
   },
 ];
 
@@ -60,11 +67,12 @@ export default function CollectionFeatures() {
           In the room
         </h2>
         <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 md:grid md:grid-cols-3 md:gap-6">
-          {looks.map(({ name, colour, alt, image, href }) => (
-            <Link
-              key={href}
-              href={href}
-              prefetch={false}
+          {looks.map(({ alt, image, ...lamp }, index) => (
+            <EditorialProductLink
+              key={lamp.variantId}
+              {...lamp}
+              source="collection_lifestyle"
+              position={index + 1}
               className="group w-[78%] shrink-0 snap-start md:w-auto"
             >
               <div className="media-rounded relative aspect-[4/5]">
@@ -77,11 +85,11 @@ export default function CollectionFeatures() {
                 />
               </div>
               <div className="mt-3 flex items-center gap-2">
-                <span className="type-title-sm">{name}</span>
-                <span className="type-body-sm text-text-secondary">{colour}</span>
+                <span className="type-title-sm">{lamp.name}</span>
+                <span className="type-body-sm text-text-secondary">{lamp.colour}</span>
                 <ArrowUpRight size={18} aria-hidden="true" className="ml-auto" />
               </div>
-            </Link>
+            </EditorialProductLink>
           ))}
         </div>
         <nav

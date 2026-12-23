@@ -6,6 +6,10 @@
   color: #fffdf5;
   height: clamp(360px, 45vw, 620px);
 }
+.hero > picture {
+  position: absolute;
+  inset: 0;
+}
 .media {
   position: absolute;
   inset: 0;

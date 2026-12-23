@@ -1,16 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, Pause, Play } from "lucide-react";
-import { capture } from "@/lib/analytics/client";
-import { analyticsEvents } from "@/lib/analytics/events";
+import EditorialProductLink from "./EditorialProductLink";
 import styles from "./NujajVideoHero.module.css";
 
-const destination = "/product/nujaj-desk-lamp?variant=1-smoke-grey";
-
-export default function NujajVideoHero() {
+export default function NujajVideoHero({
+  placement = "collection",
+}: { placement?: "home" | "collection" }) {
   const video = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -72,7 +70,11 @@ export default function NujajVideoHero() {
   }, [failed]);
 
   return (
-    <section aria-label="NUJĀJ in Smoke Grey" className={styles.hero}>
+    <section
+      aria-label="NUJĀJ in Smoke Grey"
+      data-home-deferred-section={placement === "home" ? true : undefined}
+      className={styles.hero}
+    >
       <picture>
         <source media="(max-width: 767px)" srcSet="/nujaj-hero/mobile.webp" />
         <Image
@@ -108,21 +110,18 @@ export default function NujajVideoHero() {
           </h2>
           <span className={styles.colour}>Smoke Grey</span>
         </div>
-        <Link
+        <EditorialProductLink
           className={styles.link}
-          href={destination}
-          aria-label="View NUJĀJ in Smoke Grey"
-          onClick={() =>
-            capture(analyticsEvents.productLinkClicked, {
-              source: "collection_hero",
-              product_name: "NUJĀJ",
-              variant_id: "1-smoke-grey",
-              destination,
-            })
-          }
+          source={placement === "home" ? "home_launch" : "collection_hero"}
+          label="View NUJĀJ in Smoke Grey"
+          name="NUJĀJ"
+          productId="1"
+          slug="nujaj-desk-lamp"
+          variantId="1-smoke-grey"
+          colour="Smoke Grey"
         >
           View lamp <ArrowRight size={19} strokeWidth={1.6} aria-hidden="true" />
-        </Link>
+        </EditorialProductLink>
       </div>
       {!failed && (
         <button

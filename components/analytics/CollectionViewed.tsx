@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { capture } from "@/lib/analytics/client";
-import { analyticsEvents } from "@/lib/analytics/events";
+import { analyticsEvents, collectionLayout } from "@/lib/analytics/events";
 import { useAnalyticsConsent } from "@/providers/AnalyticsConsentContext";
 
 export default function CollectionViewed({ collection, productCount }: { collection: string; productCount: number }) {
@@ -15,7 +15,11 @@ export default function CollectionViewed({ collection, productCount }: { collect
     const eventKey = `${collection}:${productCount}`;
     if (capturedKey.current === eventKey) return;
 
-    capture(analyticsEvents.collectionViewed, { collection, product_count: productCount });
+    capture(analyticsEvents.collectionViewed, {
+      collection,
+      product_count: productCount,
+      layout: collectionLayout,
+    });
     capturedKey.current = eventKey;
   }, [collection, productCount, consent]);
 

@@ -7,10 +7,10 @@ import { ArrowRight, ShoppingCart } from "lucide-react";
 import DirhamPrice from "@/components/ui/DirhamPrice";
 import { Spinner } from "@/components/ui/spinner";
 import { useCartStore } from "@/lib/store/cart";
-import { getVariantImage, type Product } from "@/lib/data/products";
+import { getVariantImage, type Product, type ProductVariant } from "@/lib/data/products";
 import { collectionPhoto } from "@/lib/data/collection-photos";
 import { capture } from "@/lib/analytics/client";
-import { analyticsEvents } from "@/lib/analytics/events";
+import { analyticsEvents, collectionLayout } from "@/lib/analytics/events";
 import { useAnalyticsConsent } from "@/providers/AnalyticsConsentContext";
 import styles from "./ProductCard.module.css";
 
@@ -25,6 +25,21 @@ type Props = {
 
 const sizes =
   "(min-width: 1280px) 390px, (min-width: 1024px) calc((100vw - 112px) / 3), (min-width: 768px) calc((100vw - 96px) / 3), calc((100vw - 52px) / 2)";
+
+function cardProperties(product: Product, variant: ProductVariant, position: number, lit: boolean) {
+  return {
+    layout: collectionLayout,
+    product_id: product.id,
+    product_name: product.name,
+    category: product.category,
+    variant_id: variant.id,
+    variant_color: variant.color,
+    price: variant.price,
+    currency: "AED",
+    position,
+    lights_on: lit,
+  };
+}
 
 export default function ProductCard({
   product,
@@ -69,17 +84,7 @@ export default function ProductCard({
       timer = setTimeout(() => {
         seen.current = true;
         observer.disconnect();
-        capture(analyticsEvents.productImpression, {
-          product_id: product.id,
-          product_name: product.name,
-          category: product.category,
-          variant_id: variant.id,
-          price: variant.price,
-          currency: "AED",
-          position,
-          lights_on: lit,
-          layout: "light-switch",
-        });
+        capture(analyticsEvents.productImpression, cardProperties(product, variant, position, lit));
       }, 1000);
     }
     const observer = new IntersectionObserver(
@@ -101,12 +106,9 @@ export default function ProductCard({
   function open(source: "card_image" | "card_title" | "card_cta") {
     onOpen();
     capture(analyticsEvents.productLinkClicked, {
+      ...cardProperties(product, variant, position, lit),
       source,
-      product_name: product.name,
-      variant_id: variant.id,
       destination: href,
-      position,
-      lights_on: lit,
     });
   }
 
@@ -125,17 +127,10 @@ export default function ProductCard({
     openDrawer();
     if (await result) {
       capture(analyticsEvents.productAddedToCart, {
-        product_id: product.id,
-        product_name: product.name,
-        category: product.category,
-        price: variant.price,
-        currency: "AED",
+        ...cardProperties(product, variant, position, lit),
         quantity: 1,
         cart_value: useCartStore.getState().total(),
-        variant_id: variant.id,
         source: "collection_quick_add",
-        position,
-        lights_on: lit,
       });
     }
   }
@@ -208,14 +203,10 @@ export default function ProductCard({
                 if (v.id === variant.id) return;
                 onSelect(v.id);
                 capture(analyticsEvents.productOptionSelected, {
-                  product_id: product.id,
+                  ...cardProperties(product, v, position, lit),
+                  source: "collection_grid",
                   option_type: "color",
                   option_value: v.color,
-                  variant_id: v.id,
-                  price: v.price,
-                  currency: "AED",
-                  position,
-                  lights_on: lit,
                 });
               }}
             >

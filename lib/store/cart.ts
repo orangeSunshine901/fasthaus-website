@@ -149,7 +149,8 @@ export const useCartStore = create<State>((set, get) => {
             productItem({ variantId: item.id, productName: item.productName, variantName: item.variantColor, price: item.price, quantity: addedQuantity }),
             ...addOns.map((addOn) => addOnItem({ addOnId: addOn.id, name: addOn.name, productName: item.productName, price: addOn.price, quantity: addOn.quantity ?? item.quantity })),
           ]);
-        return true;
+        // Callers record an add only when the saved quantity actually increased.
+        return addedQuantity > 0;
       } catch (error) {
         set((state) => ({
           items: previous

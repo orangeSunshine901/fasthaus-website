@@ -1,6 +1,7 @@
 import Image, { getImageProps } from "next/image";
 import Link from "next/link";
 import ShopLayout from "@/components/layout/ShopLayout";
+import NujajVideoHero from "@/components/collection/NujajVideoHero";
 import FeaturedProductsCarousel from "@/components/product/FeaturedProductsCarousel";
 import { getMediaProducts } from "@/lib/cms/products";
 import { getFeaturedProducts } from "@/lib/data/products";
@@ -179,6 +180,8 @@ export default async function HomePage() {
             <FeaturedProductsCarousel products={featured} summaries={featuredSummaries} />
           </div>
         </section>
+
+        <NujajVideoHero placement="home" />
 
         {/* Our Process */}
         <section
