@@ -270,7 +270,7 @@ export default function ProductCard({ product, compact = false, designNote }: Pr
           }
         >
           <span className="type-title-sm" style={{ color: "var(--color-text-primary)" }}>
-            {product.name}
+            {product.collectionTitle ?? product.name}
           </span>
           <DirhamPrice
             amount={selectedVariant.price}

@@ -56,6 +56,7 @@ export type Product = {
   description: string;
   featured: boolean;
   badge?: "NEW" | "SALE" | "BESTSELLER";
+  collectionTitle?: string;
   rating: number;
   reviewCount: number;
   variants: ProductVariant[];
@@ -486,6 +487,54 @@ export const PRODUCTS: Product[] = [
           },
         ],
       },
+      {
+        id: "1-smoke-grey",
+        color: "Smoke Grey",
+        colorHex: "#686461",
+        sku: "TFL-SG",
+        price: 329,
+        stock: 5,
+        featuredImages: {
+          lightOff: "/flute-lamp/nujaj-smoke-grey-off.webp",
+          lightOn: "/flute-lamp/nujaj-smoke-grey-on.webp",
+        },
+        collectionImage: "/flute-lamp/nujaj-smoke-grey-off.webp",
+        collectionMobileImage: "/flute-lamp/nujaj-smoke-grey-full-mobile.webp",
+        cartDrawerImage: "",
+        mainImage: "/flute-lamp/nujaj-smoke-grey-full-desktop.webp",
+        images: [
+          {
+            src: "/flute-lamp/nujaj-smoke-grey-full-desktop.webp",
+            mobileSrc: "/flute-lamp/nujaj-smoke-grey-full-mobile.webp",
+            unoptimized: true,
+            uiTheme: "dark",
+          },
+          {
+            src: "/flute-lamp/nujaj-smoke-grey-lit-desktop.webp",
+            mobileSrc: "/flute-lamp/nujaj-smoke-grey-lit-mobile.webp",
+            unoptimized: true,
+            uiTheme: "light",
+          },
+          {
+            src: "/flute-lamp/nujaj-smoke-grey-shade-desktop.webp",
+            mobileSrc: "/flute-lamp/nujaj-smoke-grey-shade-mobile.webp",
+            unoptimized: true,
+            uiTheme: "light",
+          },
+          {
+            src: "/flute-lamp/nujaj-smoke-grey-base-desktop.webp",
+            mobileSrc: "/flute-lamp/nujaj-smoke-grey-base-mobile.webp",
+            unoptimized: true,
+            uiTheme: "light",
+          },
+          {
+            src: "/flute-lamp/nujaj-smoke-grey-rim-desktop.webp",
+            mobileSrc: "/flute-lamp/nujaj-smoke-grey-rim-mobile.webp",
+            unoptimized: true,
+            uiTheme: "light",
+          },
+        ],
+      },
     ],
     features: [],
     specifications: [
@@ -890,6 +939,18 @@ export function getProductBySlug(slug: string): Product | undefined {
 
 export function getCollectionProducts(products: Product[]): Product[] {
   return products.flatMap((product) => {
+    const smoke = product.variants.find((variant) => variant.id === "1-smoke-grey");
+    if (smoke) {
+      return [
+        product,
+        {
+          ...product,
+          collectionTitle: `${product.name} ${smoke.color}`,
+          badge: "NEW" as const,
+          variants: [smoke],
+        },
+      ];
+    }
     const weave = product.variants.find((variant) => variant.id === "3-pink-weave");
     return weave
       ? [product, { ...product, name: "NASAQ WEAVE", badge: "NEW" as const, variants: [weave] }]

@@ -15,7 +15,7 @@ test("pink weave gets a New collection card linked to its canonical Nasaq varian
   const variant = nasaq.variants.find((variant) => variant.id === "3-pink-weave")!;
   const cards = getCollectionProducts(PRODUCTS);
   const card = cards.find((product) => product.name === "NASAQ WEAVE")!;
-  assert.equal(cards.length, PRODUCTS.length + 1);
+  assert.equal(cards.length, PRODUCTS.length + 2);
   assert.equal(cards[0], nasaq);
   assert.equal(card.id, nasaq.id);
   assert.equal(card.slug, nasaq.slug);
@@ -35,7 +35,32 @@ test("pink weave gets a New collection card linked to its canonical Nasaq varian
     }
   }
   assert.deepEqual(getCollectionProducts([]), []);
-  assert.deepEqual(getCollectionProducts(PRODUCTS.filter((p) => p !== nasaq)), PRODUCTS.filter((p) => p !== nasaq));
+  assert.equal(getCollectionProducts(PRODUCTS.filter((p) => p !== nasaq)).some((p) => p.name === "NASAQ WEAVE"), false);
+});
+
+test("Smoke Grey has its own collection card and shares the Nujaj variant used at checkout", () => {
+  const nujaj = PRODUCTS.find((product) => product.slug === "nujaj-desk-lamp")!;
+  const grey = nujaj.variants.find((variant) => variant.id === "1-smoke-grey")!;
+  const cards = getCollectionProducts([nujaj]);
+  assert.equal(cards.length, 2);
+  assert.equal(cards[0], nujaj);
+  assert.equal(cards[0].variants[0].id, "1-matcha");
+  assert.equal(cards[1].collectionTitle, "NUJĀJ Smoke Grey");
+  assert.equal(cards[1].badge, "NEW");
+  assert.equal(cards[1].slug, nujaj.slug);
+  assert.deepEqual(cards[1].variants, [grey]);
+  assert.equal(grey.price, 329);
+  assert.equal(grey.stock, 5);
+  assert.equal(grey.sku, "TFL-SG");
+  assert.equal(PRODUCTS.flatMap((p) => p.variants).filter((v) => v.sku === grey.sku).length, 1);
+  assert.equal(grey.mainImage, grey.images[0].src);
+  assert.equal(grey.images.length, 5);
+  for (const src of [
+    grey.collectionImage, grey.collectionMobileImage!, ...Object.values(grey.featuredImages),
+    ...grey.images.flatMap((photo) => [photo.src, photo.mobileSrc!]),
+  ]) {
+    assert.ok(existsSync(new URL(`../public${src}`, import.meta.url)), src);
+  }
 });
 
 test("every product provides material labels and a description", () => {

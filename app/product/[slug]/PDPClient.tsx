@@ -136,6 +136,7 @@ export default function PDPClient({
 
   function handleVariantChange(variant: ProductVariant) {
     setActiveImage(0);
+    setQuantity((current) => Math.min(current, variant.stock));
     const url = new URL(window.location.href);
     url.searchParams.set("variant", variant.id);
     // Let Next.js sync the URL with its router, including Back from checkout.

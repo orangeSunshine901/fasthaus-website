@@ -26,18 +26,20 @@ const cardOrder: Record<string, number> = {
   "nasaq-lamp": 0,
   "nujaj-desk-lamp": 1,
   "3-pink-weave": 2,
+  "1-smoke-grey": 3,
 };
 
 const designNotes: Record<string, string> = {
   "nasaq-lamp": "Stacked silhouette",
   "nujaj-desk-lamp": "Translucent fluted shade",
   "3-pink-weave": "Pink base, weave-textured shade",
+  "1-smoke-grey": "Patterned base, fluted shade",
   "hamrah-lamp": "Pearl-inspired form",
   "kasane-lamp": "Rippled shade",
 };
 
 function rankCard(product: Product) {
-  return cardOrder[product.variants[0].id] ?? cardOrder[product.slug] ?? 3;
+  return cardOrder[product.variants[0].id] ?? cardOrder[product.slug] ?? 4;
 }
 
 export default function CollectionExperience({ products, slides, breadcrumbs }: Props) {
