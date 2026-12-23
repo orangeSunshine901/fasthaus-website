@@ -134,7 +134,11 @@ export default function Navbar({ revealOnFirstScroll = false }: { revealOnFirstS
     isAboutPage ||
     pathname === "/contact" ||
     isProductPage;
-  const desktopTextColor = isCollection ? "var(--color-text-primary)" : isProductPage ? "var(--product-nav-color)" : "#FFFDF5";
+  const desktopTextColor = isCollection
+    ? "var(--color-text-primary)"
+    : isProductPage
+      ? "var(--product-nav-color)"
+      : "#FFFDF5";
   const homeMobileOverlay = isHomePage && !homeHeroPassed;
   const floatingNavItems = [
     { name: "collection", link: "/collection", megaMenu: <CollectionMegaMenuContent /> },
@@ -293,8 +297,8 @@ export default function Navbar({ revealOnFirstScroll = false }: { revealOnFirstS
                 homeMobileOverlay ? "/fasthaus-logo-final-ivory.svg" : "/fasthaus-logo-final.svg"
               }
               alt="Fasthaus"
-              width={100}
-              height={20}
+              width={isCollection ? 120 : 100}
+              height={isCollection ? 24 : 20}
               className={isProductPage ? "product-nav-dark-logo" : undefined}
               style={{ aspectRatio: "8230.08 / 1656.08", height: "auto" }}
               preload
@@ -360,11 +364,12 @@ export default function Navbar({ revealOnFirstScroll = false }: { revealOnFirstS
                   <NavigationMenuItem className="static flex h-full items-center">
                       <Link
                         href="/collection"
+                        aria-current={pathname === "/collection" ? "page" : isCollection ? "location" : undefined}
                         className={cn(
-                          "flex h-16 items-center justify-center rounded-none px-2 text-sm font-semibold leading-6 underline-offset-4 outline-none transition-colors hover:underline focus-visible:underline focus:text-[var(--color-accent-amber)]",
-                          isActive("/collection")
-                            ? "text-[var(--color-accent-amber)]"
-                            : "text-current"
+                          "flex h-16 items-center justify-center rounded-none px-2 text-sm font-semibold leading-6 text-current underline-offset-4 transition-colors hover:underline focus-visible:underline",
+                          isCollection
+                            ? "underline decoration-accent-amber decoration-2"
+                            : "outline-none focus:text-[var(--color-accent-amber)]"
                         )}
                       >
                         collection

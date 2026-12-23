@@ -171,7 +171,11 @@ export default function ProductCard({
             }}
           />
         ))}
-        {product.badge && <span className={`type-badge ${styles.badge}`}>{product.badge}</span>}
+        {product.badge && (
+          <span className={`type-badge ${styles.badge}`} data-badge={product.badge}>
+            {product.badge}
+          </span>
+        )}
         {failed === src && <span className={styles.unavailable}>Preview unavailable</span>}
       </Link>
       <Link
@@ -240,7 +244,7 @@ export default function ProductCard({
         </Link>
         <button
           type="button"
-          aria-label={soldOut ? "Sold out" : `Add ${label} to cart`}
+          aria-label={soldOut ? `${label} sold out` : `Add ${label} to cart`}
           disabled={adding || soldOut}
           aria-busy={adding}
           title={soldOut ? "Sold out" : "Add to cart"}
