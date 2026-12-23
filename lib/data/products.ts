@@ -510,7 +510,7 @@ export const PRODUCTS: Product[] = [
             uiTheme: "dark",
           },
           {
-            src: "/flute-lamp/nujaj-smoke-grey-lit-desktop.webp",
+            src: "/flute-lamp/nujaj-smoke-grey-lit-desktop-707564c8.webp",
             mobileSrc: "/flute-lamp/nujaj-smoke-grey-lit-mobile.webp",
             unoptimized: true,
             uiTheme: "light",

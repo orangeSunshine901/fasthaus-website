@@ -75,7 +75,7 @@ export default function CartPage() {
               >
                 <div className="grid grid-cols-[80px_minmax(0,1fr)] gap-4 py-5 md:grid-cols-[96px_minmax(0,1fr)_auto_auto] md:items-center md:gap-5">
                   <Link
-                    href={`/product/${item.productSlug}`}
+                    href={`/product/${item.productSlug}?variant=${encodeURIComponent(item.id)}`}
                     className="media-rounded relative h-20 w-20 md:h-24 md:w-24"
                     style={{ backgroundColor: "var(--color-surface-muted)" }}
                   >

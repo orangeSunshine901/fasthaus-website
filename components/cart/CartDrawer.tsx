@@ -322,7 +322,10 @@ export default function CartDrawer() {
                         className="grid grid-cols-[76px_1fr] gap-4 border-b py-[18px]"
                         style={{ borderColor: "#F2EDE7" }}
                       >
-                        <Link href={`/product/${item.productSlug}`} onClick={closeDrawer}>
+                        <Link
+                          href={`/product/${item.productSlug}?variant=${encodeURIComponent(item.id)}`}
+                          onClick={closeDrawer}
+                        >
                           <Image
                             src={item.image}
                             alt={item.productName}
