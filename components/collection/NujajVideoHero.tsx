@@ -120,7 +120,7 @@ export default function NujajVideoHero({
           variantId="1-smoke-grey"
           colour="Smoke Grey"
         >
-          View lamp <ArrowRight size={19} strokeWidth={1.6} aria-hidden="true" />
+          View Product <ArrowRight size={19} strokeWidth={1.6} aria-hidden="true" />
         </EditorialProductLink>
       </div>
       {!failed && (
