@@ -7,10 +7,10 @@ import { PRODUCTS, getCollectionProducts } from "../lib/data/products.ts";
 
 const cards = getCollectionProducts(PRODUCTS);
 
-test("the six cards cover every shop finish exactly once and retain the actual variant", () => {
+test("the six cards put new finishes first and cover every shop finish exactly once", () => {
   assert.deepEqual(
     cards.map((p) => p.variants[0].id),
-    ["3-cobalt-blue", "1-matcha", "3-pink-weave", "1-smoke-grey", "4-cherry-red", "2-tangerine"]
+    ["1-smoke-grey", "3-pink-weave", "3-cobalt-blue", "1-matcha", "4-cherry-red", "2-tangerine"]
   );
   const variants = cards.flatMap((card) => card.variants);
   assert.equal(new Set(variants.map((variant) => variant.id)).size, variants.length);

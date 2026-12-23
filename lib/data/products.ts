@@ -958,10 +958,10 @@ export function getCollectionProducts(products: Product[]): Product[] {
     ];
   });
   const order: Record<string, number> = {
-    "nasaq-lamp": 0,
-    "nujaj-desk-lamp": 1,
-    "3-pink-weave": 2,
-    "1-smoke-grey": 3,
+    "1-smoke-grey": 0,
+    "3-pink-weave": 1,
+    "nasaq-lamp": 2,
+    "nujaj-desk-lamp": 3,
   };
   const rank = (card: Product) => order[card.variants[0].id] ?? order[card.slug] ?? 4;
   return cards.sort((a, b) => rank(a) - rank(b));
