@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { isIP } from "node:net";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ADD_ONS, PRODUCTS } from "../data/products.ts";
+import type { CartDto } from "../cart/types.ts";
 import { absoluteUrl } from "../seo/site.ts";
 import {
   metaCommerceData,
@@ -62,6 +63,43 @@ export function metaPurchaseEventId(orderId: string): string {
   return createHash("sha256").update(`fasthaus:purchase:${orderId}`).digest("hex");
 }
 
+function metaUserData(attribution: AttributionRow) {
+  if (!attribution.consent) return null;
+  const fbp = metaCookie(attribution.fbp, "fbp");
+  const fbc = metaCookie(attribution.fbc, "fbc");
+  const ip = attribution.client_ip_address && isIP(attribution.client_ip_address)
+    ? attribution.client_ip_address
+    : null;
+  if (!attribution.client_user_agent || (!fbp && !fbc && !ip)) return null;
+
+  return {
+    ...(fbp ? { fbp } : {}),
+    ...(fbc ? { fbc } : {}),
+    ...(ip ? { client_ip_address: ip } : {}),
+    client_user_agent: attribution.client_user_agent,
+  };
+}
+
+async function sendMetaEvent(config: MetaConfig, event: object, send: typeof fetch) {
+  const response = await send(
+    `https://graph.facebook.com/${config.version}/${config.pixelId}/events`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${config.token}` },
+      body: JSON.stringify({
+        data: [event],
+        ...(config.testCode ? { test_event_code: config.testCode } : {}),
+      }),
+      signal: AbortSignal.timeout(5000),
+    }
+  );
+  const result = (await response.json()) as {
+    events_received?: number;
+    error?: { code?: number; error_subcode?: number };
+  };
+  return { response, result };
+}
+
 export function buildMetaPurchase(
   order: PaidOrder,
   items: OrderItem[],
@@ -103,12 +141,8 @@ export function buildMetaPurchase(
   )
     return null;
 
-  const fbp = metaCookie(attribution.fbp, "fbp");
-  const fbc = metaCookie(attribution.fbc, "fbc");
-  const ip = attribution.client_ip_address && isIP(attribution.client_ip_address)
-    ? attribution.client_ip_address
-    : null;
-  if (!attribution.client_user_agent || (!fbp && !fbc && !ip)) return null;
+  const userData = metaUserData(attribution);
+  if (!userData) return null;
 
   return {
     event_name: "Purchase",
@@ -116,14 +150,74 @@ export function buildMetaPurchase(
     event_id: metaPurchaseEventId(order.id),
     action_source: "website",
     event_source_url: absoluteUrl("/checkout"),
-    user_data: {
-      ...(fbp ? { fbp } : {}),
-      ...(fbc ? { fbc } : {}),
-      ...(ip ? { client_ip_address: ip } : {}),
-      client_user_agent: attribution.client_user_agent,
-    },
+    user_data: userData,
     custom_data: metaCommerceData(contents, value),
   };
+}
+
+type AddedItem = { item_id: string; quantity: number };
+
+export function buildMetaCartEvent(
+  cart: CartDto,
+  attribution: AttributionRow,
+  input: { eventId: string; consent: boolean; added?: AddedItem[] },
+  sourcePath: string
+) {
+  const userData = metaUserData(attribution);
+  if (!input.consent || !userData || !cart.id || !cart.items.length) return null;
+  const variants = PRODUCTS.flatMap((product) => product.variants);
+  const lines = cart.items.flatMap((line) => [
+    {
+      sku: variants.find((variant) => variant.id === line.variantId)?.sku,
+      cents: line.unitPrice, quantity: line.quantity,
+    },
+    ...line.addOns.map((addOn) => ({
+      sku: ADD_ONS.find((item) => item.id === addOn.id)?.sku,
+      cents: addOn.unitPrice, quantity: addOn.quantity,
+    })),
+  ]);
+  const selected = input.added?.map(({ item_id, quantity }) => {
+    const line = lines.find((candidate) => candidate.sku === item_id);
+    return line && quantity <= line.quantity ? { ...line, quantity } : null;
+  }) ?? lines;
+  if (!selected.length || (input.added && new Set(input.added.map(x => x.item_id)).size !== selected.length))
+    return null;
+
+  const items = [];
+  let cents = 0;
+  for (const line of selected) {
+    if (!line?.sku || !Number.isInteger(line.quantity) || line.quantity < 1 ||
+        !Number.isSafeInteger(line.cents) || line.cents < 0) return null;
+    cents += line.cents * line.quantity;
+    items.push({ item_id: line.sku, price: line.cents / 100, quantity: line.quantity });
+  }
+  if (!cents) return null;
+  // Never forward referrer queries, personal paths, cart IDs or checkout form fields.
+  const knownPath = ["/", "/cart", "/collection", "/checkout",
+    ...PRODUCTS.map((product) => "/product/" + product.slug)].includes(sourcePath);
+  return {
+    event_name: input.added ? "AddToCart" : "InitiateCheckout",
+    event_time: Math.floor(Date.now() / 1000),
+    event_id: "cart-" + input.eventId,
+    action_source: "website",
+    event_source_url: absoluteUrl(input.added ? (knownPath ? sourcePath : "/cart") : "/checkout"),
+    user_data: userData,
+    custom_data: metaCommerceData(items, cents / 100),
+  };
+}
+
+export async function deliverMetaCart(
+  config: MetaConfig,
+  event: NonNullable<ReturnType<typeof buildMetaCartEvent>>,
+  send = fetch
+) {
+  const { response, result } = await sendMetaEvent(config, event, send);
+  if (!response.ok || result.events_received !== 1) {
+    console.warn("Meta cart event rejected", event.event_name, response.status, result.error?.code);
+    return false;
+  }
+  console.info("Meta " + event.event_name + " accepted", { events_received: result.events_received });
+  return true;
 }
 
 export async function saveMetaCheckoutAttribution(
@@ -230,22 +324,7 @@ export async function deliverMetaPurchase(
     if (consentError) throw consentError;
     if (!current?.consent) return { status: "skipped", code: "consent_withdrawn" };
 
-    const response = await send(
-      `https://graph.facebook.com/${config.version}/${config.pixelId}/events`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${config.token}` },
-        body: JSON.stringify({
-          data: [event],
-          ...(config.testCode ? { test_event_code: config.testCode } : {}),
-        }),
-        signal: AbortSignal.timeout(5000),
-      }
-    );
-    const result = (await response.json()) as {
-      events_received?: number;
-      error?: { code?: number; error_subcode?: number };
-    };
+    const { response, result } = await sendMetaEvent(config, event, send);
     if (!response.ok || result.events_received !== 1) {
       const code = `meta_${response.status}_${result.error?.code ?? 0}_${result.error?.error_subcode ?? 0}`;
       await supabase

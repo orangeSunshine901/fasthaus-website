@@ -1,5 +1,6 @@
 // Relative .ts imports keep this loadable by the Node test runner via lib/store/cart.ts.
 import { ADD_ONS, PRODUCTS } from "../data/products.ts";
+import { trackMetaCart } from "./meta-client.ts";
 import type { CartItem } from "../store/cart.ts";
 
 // GA4 ecommerce funnel pushes for GTM. Mirrors the purchase push in PurchaseCompleted.tsx:
@@ -82,6 +83,7 @@ export function cartEcommerceItems(items: CartItem[]): EcommerceItem[] {
 
 export function pushEcommerceEvent(event: EcommerceEvent, items: EcommerceItem[]): void {
   if (typeof window === "undefined" || items.length === 0) return;
+  if (event === "add_to_cart") trackMetaCart(items);
   const valueCents = items.reduce((sum, item) => sum + toCents(item.price) * item.quantity, 0);
 
   window.dataLayer = window.dataLayer || [];

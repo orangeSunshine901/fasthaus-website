@@ -13,6 +13,8 @@ import ProductTabs, { type ProductTab } from "@/components/product/pdp/ProductTa
 import { capture } from "@/lib/analytics/client";
 import { analyticsEvents } from "@/lib/analytics/events";
 import { productItem, pushEcommerceEventWhenConsentReady } from "@/lib/analytics/ecommerce";
+import { useMarketingConsent } from "@/lib/consent/use-marketing-consent";
+import { trackMetaProduct } from "@/lib/analytics/meta-client";
 import { useAnalyticsConsent } from "@/providers/AnalyticsConsentContext";
 
 export default function PDPClient({
@@ -69,6 +71,18 @@ export default function PDPClient({
       made_to_order: true,
     });
   }, [consent, product, selectedVariant]);
+
+  const marketing = useMarketingConsent();
+  const lastMetaVariant = useRef<string | null>(null);
+  useEffect(() => {
+    if (marketing !== "granted") {
+      lastMetaVariant.current = null;
+      return;
+    }
+    if (lastMetaVariant.current === selectedVariant.id) return;
+    lastMetaVariant.current = selectedVariant.id;
+    trackMetaProduct(selectedVariant.sku, selectedVariant.price);
+  }, [marketing, selectedVariant]);
 
   // GA4 view_item: once per page view and again whenever the shopper switches variant.
   useEffect(

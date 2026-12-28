@@ -61,7 +61,8 @@ function component(t: TestContext, path: string) {
   const browser = fakeBrowser(t);
   browser.dataLayer.push({ event: "stcm_consent_update" });
   const calls: { event: string; props: Record<string, unknown> }[] = [];
-  const state = { consent: "unknown", path: "/checkout" };
+  const state = { consent: "unknown", marketing: "unknown", path: "/checkout" };
+  const meta: unknown[][] = [];
   const cart = {
     pending: [] as string[], loaded: true, items: [item], hydrate: () => {},
     itemCount: () => 1, total: () => blue.price,
@@ -87,6 +88,11 @@ function component(t: TestContext, path: string) {
     "next/navigation": {
       usePathname: () => state.path, useSearchParams: () => new URLSearchParams(), useRouter: () => ({}),
     },
+    "@/lib/consent/use-marketing-consent": { useMarketingConsent: () => state.marketing },
+    "@/lib/analytics/meta-client": {
+      trackMetaCart: () => meta.push(["InitiateCheckout"]),
+      trackMetaProduct: (sku: string, price: number) => meta.push(["ViewContent", sku, price]),
+    },
     "@/providers/AnalyticsConsentContext": { useAnalyticsConsent: () => state.consent },
     "@/lib/analytics/client": {
       capture: (event: string, props: Record<string, unknown>) => calls.push({ event, props }),
@@ -105,7 +111,7 @@ function component(t: TestContext, path: string) {
     window: browser, module: mod, exports: mod.exports, require: (id: string) => imports[id] ?? {},
   });
   return {
-    calls, state, cart, dataLayer: browser.dataLayer,
+    calls, state, cart, meta, dataLayer: browser.dataLayer,
     render(props = {}) { cursor = 0; controls.clear(); mod.exports.default(props); },
     click(label: string) {
       const handler = controls.get(label);
@@ -210,6 +216,41 @@ test("checkout waits for a settled cart, counts edits once and counts a new entr
   assert.deepEqual(calls.map((c) => c.event), ["checkout_started", "checkout_started"]);
   assert.deepEqual(dataLayer.filter((e) => e.event === "begin_checkout").map((e) => e.ecommerce?.value),
     [blue.price, blue.price]);
+});
+
+test("marketing consent is independent and only measures the visible product and settled checkout", (t) => {
+  const pdp = component(t, "app/product/[slug]/PDPClient.tsx");
+  const props = { product: lamp, initialVariantId: pink.id };
+  pdp.state.consent = "granted";
+  pdp.render(props);
+  pdp.state.marketing = "denied";
+  pdp.render(props);
+  assert.deepEqual(pdp.meta, []);
+  pdp.state.marketing = "granted";
+  pdp.render(props);
+  pdp.render(props);
+  pdp.render({ ...props, initialVariantId: blue.id });
+  assert.deepEqual(pdp.meta, [["ViewContent", pink.sku, pink.price], ["ViewContent", blue.sku, blue.price]]);
+  const checkout = component(t, "components/cart/CartProvider.tsx");
+  checkout.render();
+  checkout.state.marketing = "granted";
+  checkout.cart.pending = [pink.id];
+  checkout.render();
+  assert.deepEqual(checkout.meta, []);
+  checkout.cart.pending = [];
+  checkout.render();
+  checkout.render();
+  checkout.cart.pending = ["quantity:" + pink.id];
+  checkout.render();
+  checkout.cart.pending = [];
+  checkout.render();
+  assert.deepEqual(checkout.meta, [["InitiateCheckout"]]);
+  checkout.state.path = "/cart";
+  checkout.render();
+  checkout.state.path = "/checkout";
+  checkout.render();
+  assert.deepEqual(checkout.meta, [["InitiateCheckout"], ["InitiateCheckout"]]);
+  assert.deepEqual(checkout.calls, []);
 });
 
 test("one order uses a stable purchase ID and a single GTM purchase across remounts", (t) => {

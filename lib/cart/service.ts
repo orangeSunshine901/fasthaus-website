@@ -34,7 +34,7 @@ async function activeCart() {
   return cart;
 }
 
-async function editableCart() {
+async function editableCart({ readOnly = false } = {}) {
   const id = await readCartId();
   if (!id) return null;
   const supabase = await createServiceClient();
@@ -45,7 +45,7 @@ async function editableCart() {
     .maybeSingle();
   const cart = data as CartRow | null;
   if (!cart || !isEditableCartStatus(cart.status) || new Date(cart.expires_at) <= new Date()) {
-    await clearCartId();
+    if (!readOnly) await clearCartId();
     return null;
   }
   return cart;
@@ -150,8 +150,8 @@ async function cartDto(cart: CartRow): Promise<CartDto> {
   };
 }
 
-export async function getCart() {
-  const cart = await editableCart();
+export async function getCart(options?: { readOnly?: boolean }) {
+  const cart = await editableCart(options);
   return cart ? cartDto(cart) : emptyCart();
 }
 

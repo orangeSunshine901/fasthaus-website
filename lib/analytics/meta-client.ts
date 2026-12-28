@@ -1,5 +1,5 @@
 import { readSilktideMarketingConsent } from "../consent/silktide.ts";
-import { metaCookie, type MetaAttribution } from "./meta-shared.ts";
+import { metaCommerceData, metaCookie, type MetaAttribution, type MetaItem } from "./meta-shared.ts";
 
 type Fbq = {
   (...args: unknown[]): void;
@@ -20,6 +20,8 @@ declare global {
 
 let initializedPixel: string | null = null;
 let lastPageView: string | null = null;
+// Only the currently visible product can survive an asynchronous Pixel load.
+let pendingView: { page: string; item: MetaItem } | null = null;
 const SCRIPT_ID = "fasthaus-meta-pixel";
 
 export function isStorefrontMetaPage(pathname: string): boolean {
@@ -79,7 +81,10 @@ function ensurePixel(): Fbq | null {
       script.src = "https://connect.facebook.net/en_US/fbevents.js";
       // Recheck the current route and consent after the asynchronous script load.
       script.onload = () => trackMetaPageView();
-      script.onerror = () => script.remove();
+      script.onerror = () => {
+        pendingView = null;
+        script.remove();
+      };
       document.head.appendChild(script);
     }
     return null;
@@ -102,10 +107,49 @@ export function trackMetaPageView(): boolean {
       fbq("trackSingle", metaPixelId(), "PageView");
       lastPageView = page;
     }
+    const view = pendingView;
+    pendingView = null;
+    if (view?.page === page) {
+      fbq("trackSingle", metaPixelId(), "ViewContent", metaCommerceData([view.item], view.item.price));
+    }
     return true;
   } catch {
     // A blocked advertising script must never interrupt shopping or payment.
     return false;
+  }
+}
+
+export function trackMetaProduct(sku: string, price: number) {
+  if (
+    typeof window === "undefined" || !metaPixelId() || !sku ||
+    !Number.isFinite(price) || price <= 0 ||
+    !window.location.pathname.startsWith("/product/") ||
+    readSilktideMarketingConsent() !== "granted"
+  ) return;
+  pendingView = { page: window.location.href, item: { item_id: sku, price, quantity: 1 } };
+  trackMetaPageView();
+}
+
+// Keep the Pixel off the checkout form. The server resolves prices against the session cart.
+export function trackMetaCart(added?: MetaItem[]) {
+  try {
+    if (typeof window === "undefined" || !metaPixelId() ||
+        readSilktideMarketingConsent() !== "granted") return;
+    const path = window.location.pathname;
+    if (added ? !(isStorefrontMetaPage(path) || path === "/cart" || path === "/checkout")
+              : path !== "/checkout") return;
+    void fetch("/api/analytics/meta/cart", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        consent: true,
+        eventId: crypto.randomUUID(),
+        ...(added ? { added: added.map(({ item_id, quantity }) => ({ item_id, quantity })) } : {}),
+      }),
+      keepalive: true,
+    }).catch(() => undefined);
+  } catch {
+    // A blocked tracking request must never interrupt shopping or payment.
   }
 }
 
@@ -125,6 +169,7 @@ export function metaCheckoutAttribution(): MetaAttribution {
 }
 
 export function suspendMetaPixel() {
+  pendingView = null;
   lastPageView = null;
   if (window.fbq?.callMethod) window.fbq("consent", "revoke");
 }

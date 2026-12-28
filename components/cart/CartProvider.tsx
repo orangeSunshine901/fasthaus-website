@@ -4,6 +4,8 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { capture } from "@/lib/analytics/client";
 import { analyticsEvents } from "@/lib/analytics/events";
+import { useMarketingConsent } from "@/lib/consent/use-marketing-consent";
+import { trackMetaCart } from "@/lib/analytics/meta-client";
 import { useAnalyticsConsent } from "@/providers/AnalyticsConsentContext";
 import { cartEcommerceItems, pushEcommerceEventWhenConsentReady } from "@/lib/analytics/ecommerce";
 import { useCartStore } from "@/lib/store/cart";
@@ -19,7 +21,7 @@ export default function CartProvider({ children }: { children: ReactNode }) {
   );
   const hydrate = useCartStore((state) => state.hydrate);
   useEffect(() => { void hydrate(); }, [hydrate]);
-  // Keep both trackers outside PageTransition. A click, a quantity change and
+  // Keep the trackers outside PageTransition. A click, a quantity change and
   // a discount update are not separate visits to checkout.
   useEffect(() => {
     if (pathname !== "/checkout") {
@@ -35,6 +37,18 @@ export default function CartProvider({ children }: { children: ReactNode }) {
       currency: "AED",
     });
   }, [pathname, consent, checkoutCartReady]);
+
+  const marketing = useMarketingConsent();
+  const metaCheckout = useRef(false);
+  useEffect(() => {
+    if (pathname !== "/checkout") {
+      metaCheckout.current = false;
+      return;
+    }
+    if (marketing !== "granted" || !checkoutCartReady || metaCheckout.current) return;
+    metaCheckout.current = true;
+    trackMetaCart();
+  }, [pathname, marketing, checkoutCartReady]);
 
   // GTM has its own consent handling and must not depend on PostHog consent.
   useEffect(() => {

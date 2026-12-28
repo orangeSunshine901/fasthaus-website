@@ -6,7 +6,11 @@ All forms, visible text, and element attributes are masked in replay. Autocaptur
 
 ## Environment
 
-Meta Pixel `1466510308227580` is configured with `NEXT_PUBLIC_META_PIXEL_ID`. Its shared client sends `PageView` after Silktide Marketing consent on the home, collection, product and standalone After Hours pages. Withdrawal pauses the pixel and removes its attribution cookies. No unconditional noscript image is included because it would bypass consent. Existing server Purchase tracking is separate from these pageviews.
+Meta Pixel `1466510308227580` is configured with `NEXT_PUBLIC_META_PIXEL_ID`. Its shared client sends `PageView` after Silktide Marketing consent on the home, collection, product and standalone After Hours pages. Withdrawal pauses the pixel and removes its attribution cookies. No unconditional noscript image is included because it would bypass consent. The Pixel sends `ViewContent` for the selected product SKU when consent is granted and on variant changes. It remains suspended on checkout and order pages.
+
+With Marketing consent, `/api/analytics/meta/cart` sends `AddToCart` for successful quantity increases and `InitiateCheckout` once per visit with a settled, nonempty cart. Both use the Conversions API. The server checks the session cart and calculates values from its prices in fils, converted to AED. It shares the catalog SKUs, quantities, values and the same attribution fields as Purchase. It never forwards checkout form fields, raw referrer queries or cart IDs.
+
+Only the separate payment confirmation flow can send `Purchase`. A successful test of a cart event verifies the server connection but does not establish that a paid order was received by Meta.
 
 Set `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` and `NEXT_PUBLIC_POSTHOG_HOST` (EU default: `https://eu.i.posthog.com`). Confirmed purchases are captured from the order confirmation page only after Silktide restores granted Analytics consent.
 
