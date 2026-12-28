@@ -20,7 +20,6 @@ import {
   metaCheckoutAttribution,
   revokeMetaConsent,
   trackMetaPageView,
-  trackMetaProduct,
   trackMetaCart,
 } from "../lib/analytics/meta-client.ts";
 
@@ -354,23 +353,32 @@ test("the current product survives a delayed script, cart events require consent
     return new Response(null, { status: 204 });
   };
   const delta = [{ item_id: "TFL-SG", quantity: 1, price: 329, item_name: "Never sent" }];
-  trackMetaProduct("TFL-SG", 329);
+  trackMetaPageView(PRODUCTS);
   trackMetaCart(delta);
   choice = false;
-  trackMetaProduct("TFL-SG", 329);
+  trackMetaPageView(PRODUCTS);
   trackMetaCart(delta);
   assert.equal(scripts.length, 0);
   assert.equal(requests.length, 0);
   choice = true;
-  trackMetaProduct("TFL-SG", 329);
+  trackMetaPageView(PRODUCTS);
   assert.equal(scripts.length, 1);
   assert.equal(calls.length, 0);
   browser.fbq!.callMethod = (...args) => { calls.push(args); };
   scripts[0].onload!();
-  trackMetaPageView();
+  trackMetaPageView(PRODUCTS);
   assert.deepEqual(calls.filter(c => c[0] === "trackSingle"), [
     ["trackSingle", config.pixelId, "PageView"],
     ["trackSingle", config.pixelId, "ViewContent", metaCommerceData(delta, 329)],
+  ]);
+  browser.location = new URL("https://www.fasthaus.ae/product/nasaq-lamp?variant=3-pink-weave&utm_source=meta");
+  trackMetaPageView(PRODUCTS);
+  trackMetaPageView(PRODUCTS);
+  assert.deepEqual(calls.filter(c => c[0] === "trackSingle").slice(2), [
+    ["trackSingle", config.pixelId, "PageView"],
+    ["trackSingle", config.pixelId, "ViewContent", metaCommerceData([
+      { item_id: "STL-PNK-WVE", quantity: 1, price: 322 },
+    ], 322)],
   ]);
   trackMetaCart(delta);
   trackMetaCart();

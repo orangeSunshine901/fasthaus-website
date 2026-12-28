@@ -1,3 +1,4 @@
+import type { Product } from "../data/products.ts";
 import { readSilktideMarketingConsent } from "../consent/silktide.ts";
 import { metaCommerceData, metaCookie, type MetaAttribution, type MetaItem } from "./meta-shared.ts";
 
@@ -20,8 +21,6 @@ declare global {
 
 let initializedPixel: string | null = null;
 let lastPageView: string | null = null;
-// Only the currently visible product can survive an asynchronous Pixel load.
-let pendingView: { page: string; item: MetaItem } | null = null;
 const SCRIPT_ID = "fasthaus-meta-pixel";
 
 export function isStorefrontMetaPage(pathname: string): boolean {
@@ -49,7 +48,7 @@ function captureClickId() {
   document.cookie = `_fbc=fb.1.${Date.now()}.${fbclid}; Path=/; Max-Age=7776000; SameSite=Lax${window.location.protocol === "https:" ? "; Secure" : ""}`;
 }
 
-function ensurePixel(): Fbq | null {
+function ensurePixel(products: Product[]): Fbq | null {
   const id = metaPixelId();
   if (
     !id ||
@@ -80,11 +79,8 @@ function ensurePixel(): Fbq | null {
       script.async = true;
       script.src = "https://connect.facebook.net/en_US/fbevents.js";
       // Recheck the current route and consent after the asynchronous script load.
-      script.onload = () => trackMetaPageView();
-      script.onerror = () => {
-        pendingView = null;
-        script.remove();
-      };
+      script.onload = () => trackMetaPageView(products);
+      script.onerror = () => script.remove();
       document.head.appendChild(script);
     }
     return null;
@@ -98,36 +94,32 @@ function ensurePixel(): Fbq | null {
   return fbq;
 }
 
-export function trackMetaPageView(): boolean {
+export function trackMetaPageView(products: Product[] = []): boolean {
   try {
-    const fbq = ensurePixel();
+    const fbq = ensurePixel(products);
     if (!fbq) return false;
-    const page = window.location.href;
-    if (lastPageView !== page) {
-      fbq("trackSingle", metaPixelId(), "PageView");
-      lastPageView = page;
-    }
-    const view = pendingView;
-    pendingView = null;
-    if (view?.page === page) {
-      fbq("trackSingle", metaPixelId(), "ViewContent", metaCommerceData([view.item], view.item.price));
+    const page = new URL(window.location.href);
+    if (lastPageView === page.href) return true;
+    fbq("trackSingle", metaPixelId(), "PageView");
+    lastPageView = page.href;
+
+    // One consent check and one owner for both signals, including direct ad landings.
+    // Resolve the visible variant at script load in case the visitor has navigated.
+    const slug = /^\/product\/([^/]+)\/?$/.exec(page.pathname)?.[1];
+    const product = slug && products.find((item) => item.slug === slug);
+    if (product) {
+      const variant = product.variants.find((item) => item.id === page.searchParams.get("variant"))
+        ?? product.variants[0];
+      if (variant?.sku && Number.isFinite(variant.price) && variant.price > 0) {
+        const item = { item_id: variant.sku, price: variant.price, quantity: 1 };
+        fbq("trackSingle", metaPixelId(), "ViewContent", metaCommerceData([item], item.price));
+      }
     }
     return true;
   } catch {
     // A blocked advertising script must never interrupt shopping or payment.
     return false;
   }
-}
-
-export function trackMetaProduct(sku: string, price: number) {
-  if (
-    typeof window === "undefined" || !metaPixelId() || !sku ||
-    !Number.isFinite(price) || price <= 0 ||
-    !window.location.pathname.startsWith("/product/") ||
-    readSilktideMarketingConsent() !== "granted"
-  ) return;
-  pendingView = { page: window.location.href, item: { item_id: sku, price, quantity: 1 } };
-  trackMetaPageView();
 }
 
 // Keep the Pixel off the checkout form. The server resolves prices against the session cart.
@@ -169,7 +161,6 @@ export function metaCheckoutAttribution(): MetaAttribution {
 }
 
 export function suspendMetaPixel() {
-  pendingView = null;
   lastPageView = null;
   if (window.fbq?.callMethod) window.fbq("consent", "revoke");
 }

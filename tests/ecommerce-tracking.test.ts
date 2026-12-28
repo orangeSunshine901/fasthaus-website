@@ -91,7 +91,6 @@ function component(t: TestContext, path: string) {
     "@/lib/consent/use-marketing-consent": { useMarketingConsent: () => state.marketing },
     "@/lib/analytics/meta-client": {
       trackMetaCart: () => meta.push(["InitiateCheckout"]),
-      trackMetaProduct: (sku: string, price: number) => meta.push(["ViewContent", sku, price]),
     },
     "@/providers/AnalyticsConsentContext": { useAnalyticsConsent: () => state.consent },
     "@/lib/analytics/client": {
@@ -218,19 +217,7 @@ test("checkout waits for a settled cart, counts edits once and counts a new entr
     [blue.price, blue.price]);
 });
 
-test("marketing consent is independent and only measures the visible product and settled checkout", (t) => {
-  const pdp = component(t, "app/product/[slug]/PDPClient.tsx");
-  const props = { product: lamp, initialVariantId: pink.id };
-  pdp.state.consent = "granted";
-  pdp.render(props);
-  pdp.state.marketing = "denied";
-  pdp.render(props);
-  assert.deepEqual(pdp.meta, []);
-  pdp.state.marketing = "granted";
-  pdp.render(props);
-  pdp.render(props);
-  pdp.render({ ...props, initialVariantId: blue.id });
-  assert.deepEqual(pdp.meta, [["ViewContent", pink.sku, pink.price], ["ViewContent", blue.sku, blue.price]]);
+test("Meta checkout waits for marketing consent and a settled cart, counting each visit once", (t) => {
   const checkout = component(t, "components/cart/CartProvider.tsx");
   checkout.render();
   checkout.state.marketing = "granted";

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
+import { PRODUCTS } from "@/lib/data/products";
 import { useMarketingConsent } from "@/lib/consent/use-marketing-consent";
 import {
   isStorefrontMetaPage,
@@ -34,7 +35,7 @@ export default function MetaPixel() {
       suspendMetaPixel();
       return;
     }
-    trackMetaPageView();
+    trackMetaPageView(PRODUCTS);
   }, [consent, pathname, query]);
 
   return null;
