@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import Script from "next/script";
 import PageTransition from "@/components/layout/PageTransition";
+import SeasonalSnow from "@/components/layout/SeasonalSnow";
 import AnalyticsProvider from "@/components/analytics/AnalyticsProvider";
 import SilktideConsentManager from "@/components/consent/SilktideConsentManager";
 import CartProvider from "@/components/cart/CartProvider";
@@ -143,6 +144,7 @@ export default async function RootLayout({
           />
         </noscript>
         <GlassFilters />
+        <SeasonalSnow />
         <SilktideConsentManager />
         <ProductMediaProvider products={products}>
           <HomeNavigationProvider>
