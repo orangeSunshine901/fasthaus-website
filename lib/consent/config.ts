@@ -13,7 +13,7 @@ export function initializeSilktide(onConsentChange: () => void, callbacks: Promp
     onConsentDecision: promptDecided,
     backdrop: { show: true },
     icon: { position: "bottomLeft" },
-    prompt: { position: "bottomRight", showRejectNonEssentialButton: false },
+    prompt: { position: "bottomRight", showRejectNonEssentialButton: true },
     consentTypes: [
       {
         id: "essential",
@@ -29,7 +29,7 @@ export function initializeSilktide(onConsentChange: () => void, callbacks: Promp
         description:
           "<p>These cookies help us understand how visitors use Fasthaus, which products and pages are most popular, and where we can improve the shopping experience. They may also support privacy-protected session replay and error monitoring.</p>",
         required: false,
-        defaultValue: true,
+        defaultValue: false,
         gtag: "analytics_storage",
         onAccept: onConsentChange,
         onReject: onConsentChange,
@@ -40,7 +40,7 @@ export function initializeSilktide(onConsentChange: () => void, callbacks: Promp
         description:
           "<p>These cookies help us measure advertising performance, understand which campaigns lead to visits or purchases, and show more relevant advertising on other websites and platforms.</p>",
         required: false,
-        defaultValue: true,
+        defaultValue: false,
         gtag: ["ad_storage", "ad_user_data", "ad_personalization"],
         onAccept: onConsentChange,
         onReject: onConsentChange,
@@ -49,11 +49,13 @@ export function initializeSilktide(onConsentChange: () => void, callbacks: Promp
     text: {
       prompt: {
         description:
-          "<p>We use essential cookies to run Fasthaus and, with your permission, optional cookies to understand and improve your experience.</p>",
-        acceptAllButtonText: "Accept all cookies",
+          "<p>Essential cookies keep your cart working. Optional cookies help us measure visits and ads.</p>",
+        acceptAllButtonText: "Accept all",
+        rejectNonEssentialButtonText: "Reject optional",
+        rejectNonEssentialButtonAccessibleLabel: "Reject optional cookies",
         acceptAllButtonAccessibleLabel: "Accept all cookies",
-        preferencesButtonText: "Preferences",
-        preferencesButtonAccessibleLabel: "Open cookie preferences",
+        preferencesButtonText: "Cookie settings",
+        preferencesButtonAccessibleLabel: "Cookie settings",
       },
       preferences: {
         title: "Customize your cookie preferences",

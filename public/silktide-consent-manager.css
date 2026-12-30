@@ -603,3 +603,67 @@ Animation - backdrop click feedback
     50% { opacity: 0.85; }
   }
 }
+
+/* Fasthaus storefront. Keep the mobile product gallery interactive until
+   the customer explicitly opens the full preferences dialog. */
+#stcm-wrapper #stcm-banner .stcm-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 10px;
+  margin-top: 12px;
+}
+#stcm-banner .stcm-actions-row { grid-column: 1 / -1; }
+#stcm-wrapper #stcm-banner .stcm-button {
+  border: 1px solid var(--textColor);
+  border-radius: 10px;
+  min-height: 46px;
+  padding: 8px 5px;
+  color: var(--textColor);
+  background: var(--backgroundColor);
+  font: 700 15px/20px var(--fontFamily);
+}
+#stcm-wrapper #stcm-banner .stcm-button:is(:hover, :active) {
+  color: var(--backgroundColor);
+  background: var(--textColor);
+}
+#stcm-wrapper #stcm-banner .stcm-preferences-button {
+  color: var(--textColor);
+  font: 600 14px/20px var(--fontFamily);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding: 0;
+  min-height: 44px;
+  align-items: center;
+}
+#stcm-wrapper #stcm-banner a.stcm-logo { width: 44px; height: 44px; }
+#stcm-wrapper #stcm-banner p { margin: 0; }
+#stcm-wrapper #stcm-modal .stcm-modal-close { min-width: 44px; min-height: 44px; }
+@media (max-width: 767px) {
+  #stcm-wrapper:has(#stcm-banner:not([style*="display: none"])) #stcm-backdrop {
+    display: none !important;
+  }
+  #stcm-wrapper #stcm-banner {
+    padding: 15px 16px 4px;
+    width: min(460px, calc(100% - 20px));
+    max-width: none;
+    max-height: calc(100dvh - 24px - env(safe-area-inset-bottom, 0px));
+    bottom: max(10px, env(safe-area-inset-bottom, 0px));
+    right: 10px;
+    border: 1px solid #14111424;
+    border-radius: 16px;
+    box-shadow: 0 4px 24px #14111424;
+    opacity: 1;
+    transform: none;
+    animation: none;
+  }
+  #stcm-wrapper #stcm-banner p { font-size: 15px; line-height: 20px; }
+  #stcm-wrapper #stcm-modal { padding: 18px; max-height: 90dvh; }
+  #stcm-wrapper #stcm-modal header h2 { font-size: 20px; line-height: 1.2; }
+  /* Keep the purchase bar reachable while the banner is unanswered. */
+  body:has([aria-label="Quick purchase"]) #stcm-wrapper #stcm-banner {
+    bottom: calc(78px + max(12px, env(safe-area-inset-bottom, 0px)));
+    max-height: calc(100dvh - 106px - env(safe-area-inset-bottom, 0px));
+  }
+  html.cart-scroll-locked #stcm-wrapper:has(#stcm-banner),
+  html.mobile-menu-scroll-locked #stcm-wrapper:has(#stcm-banner) { visibility: hidden; }
+}

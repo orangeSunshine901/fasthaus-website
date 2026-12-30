@@ -933,6 +933,9 @@ class SilktideConsentManager {
     // Create prompt element
     this.prompt = this.createWrapperChild(this.getBannerContent(), 'stcm-banner');
 
+    this.prompt.setAttribute('role', 'region');
+    this.prompt.setAttribute('aria-label', 'Cookie choices');
+
     // Add positioning class from config
     if (this.prompt && this.config.prompt?.position) {
       // Map old position names to new stcm- prefixed names
@@ -1002,10 +1005,7 @@ class SilktideConsentManager {
       this.config.text?.preferences?.description ||
       "<p>We respect your right to privacy. You can choose not to allow some types of cookies. Your cookie preferences will apply across our website.</p>";
 
-    // Preferences button
-    const preferencesButtonLabel = this.config.text?.prompt?.preferencesButtonAccessibleLabel;
-
-    const closeModalButton = `<button class="stcm-modal-close"${preferencesButtonLabel ? ` aria-label="${preferencesButtonLabel}"` : ''}>
+    const closeModalButton = `<button class="stcm-modal-close" aria-label="Close cookie settings">
       <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
         <path d="M19.4081 3.41559C20.189 2.6347 20.189 1.36655 19.4081 0.585663C18.6272 -0.195221 17.3591 -0.195221 16.5782 0.585663L10 7.17008L3.41559 0.59191C2.6347 -0.188974 1.36655 -0.188974 0.585663 0.59191C-0.195221 1.37279 -0.195221 2.64095 0.585663 3.42183L7.17008 10L0.59191 16.5844C-0.188974 17.3653 -0.188974 18.6335 0.59191 19.4143C1.37279 20.1952 2.64095 20.1952 3.42183 19.4143L10 12.8299L16.5844 19.4081C17.3653 20.189 18.6335 20.189 19.4143 19.4081C20.1952 18.6272 20.1952 17.3591 19.4143 16.5782L12.8299 10L19.4081 3.41559Z"/>
       </svg>
@@ -1133,7 +1133,7 @@ class SilktideConsentManager {
         this.prompt.style.display = '';
         this.showBackdrop();
         this.hideCookieIcon();
-        this.prompt.querySelector('.stcm-accept-all')?.focus({ preventScroll: true });
+        this.prompt.querySelector('.stcm-preferences-button')?.focus({ preventScroll: true });
       } else {
         this.hideBackdrop();
         this.showCookieIcon();
@@ -1275,6 +1275,8 @@ class SilktideConsentManager {
         this.toggleModal(true);
       });
 
+      // The mobile prompt is nonmodal. Keep the settings dialog modal.
+      const isCompact = () => window.matchMedia('(max-width: 767px)').matches;
       // Focus Trap
       const focusableElements = this.getFocusableElements(this.prompt);
       const firstFocusableEl = focusableElements[0];
@@ -1282,6 +1284,7 @@ class SilktideConsentManager {
 
       // Add keydown event listener to handle tab navigation
       this.prompt.addEventListener('keydown', (e) => {
+        if (isCompact()) return;
         if (e.key === 'Tab') {
           if (e.shiftKey) {
             if (document.activeElement === firstFocusableEl) {
@@ -1298,7 +1301,7 @@ class SilktideConsentManager {
       });
 
       // Set initial focus
-      if (this.config.mode !== 'wizard') {
+      if (this.config.mode !== 'wizard' && !isCompact()) {
         acceptButton?.focus({ preventScroll: true });
       }
     }
