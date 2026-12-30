@@ -611,13 +611,13 @@ export const POLICIES: Policy[] = [
         id: "analytics-cookies",
         icon: ChartColumn,
         title: "Analytics Cookies",
-        paras: ["Used by Google Analytics and PostHog after consent."],
+        paras: ["Google Analytics and PostHog use analytics cookies after you agree. We also count banner displays and choices in PostHog without analytics cookies. A random reference links each prompt to its response without identifying a shopper."],
       },
       {
         id: "marketing",
         icon: Mail,
         title: "Marketing Cookies",
-        paras: ["Reserved for future advertising integrations and only activated with consent."],
+        paras: ["If you allow marketing cookies, we use Meta Pixel and the Conversions API to measure advertising. A Meta ad click ID may be saved to connect a visit to a later purchase."],
       },
       {
         id: "managing",

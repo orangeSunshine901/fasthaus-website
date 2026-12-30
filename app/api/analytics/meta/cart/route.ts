@@ -1,11 +1,13 @@
 import { type NextRequest } from "next/server";
 import { z } from "zod";
+import { metaCookie } from "@/lib/analytics/meta-shared";
 import { getCart } from "@/lib/cart/service";
 import { allowRequest } from "@/lib/cart/rate-limit";
 import { buildMetaCartEvent, deliverMetaCart, metaServerConfig } from "@/lib/analytics/meta-server";
 
 const input = z.object({
   consent: z.literal(true),
+  fbc: z.string().max(1024).optional(),
   eventId: z.string().uuid(),
   added: z.array(z.object({
     item_id: z.string().min(1).max(64),
@@ -30,7 +32,7 @@ export async function POST(request: NextRequest) {
     const event = buildMetaCartEvent(await getCart({ readOnly: true }), {
       consent: parsed.data.consent,
       fbp: request.cookies.get("_fbp")?.value ?? null,
-      fbc: request.cookies.get("_fbc")?.value ?? null,
+      fbc: metaCookie(parsed.data.fbc, "fbc") ?? metaCookie(request.cookies.get("_fbc")?.value, "fbc") ?? null,
       client_ip_address: ip?.split(",")[0].trim() ?? null,
       client_user_agent: request.headers.get("user-agent")?.slice(0, 1024) ?? null,
     }, parsed.data, referer ? new URL(referer).pathname : "/cart");

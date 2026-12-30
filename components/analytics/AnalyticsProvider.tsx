@@ -3,12 +3,15 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import posthog from "posthog-js";
+import { posthogConfig } from "@/lib/analytics/posthog-config";
 import { capture, captureException, setAnalyticsConsent } from "@/lib/analytics/client";
 import { readSilktideAnalyticsConsent } from "@/lib/consent/silktide";
 import {
   AnalyticsConsentContext,
   type AnalyticsConsentState,
 } from "@/providers/AnalyticsConsentContext";
+
+let started = false;
 
 // `useSearchParams` suspends while a static route is prerendered, and whatever
 // sits inside that boundary is thrown away and rebuilt at hydration. Keeping it
@@ -48,7 +51,13 @@ export default function AnalyticsProvider({ children }: { children: React.ReactN
     setConsent(nextConsent);
 
     const granted = nextConsent === "granted";
-    setAnalyticsConsent(granted);
+    const token = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
+    if (granted && token && !started) {
+      posthog.init(token, posthogConfig());
+      started = true;
+    }
+    setAnalyticsConsent(granted && started);
+    if (!started) return;
 
     if (granted) {
       posthog.opt_in_capturing();

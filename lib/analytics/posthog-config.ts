@@ -4,7 +4,6 @@ export function posthogConfig(): Partial<PostHogConfig> {
   return {
     api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST ?? "https://eu.i.posthog.com",
     defaults: "2025-05-24",
-    cookieless_mode: "on_reject",
     opt_out_capturing_by_default: true,
     opt_out_persistence_by_default: true,
     autocapture: false,

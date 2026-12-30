@@ -216,7 +216,7 @@ export async function deliverMetaCart(
     console.warn("Meta cart event rejected", event.event_name, response.status, result.error?.code);
     return false;
   }
-  console.info("Meta " + event.event_name + " accepted", { events_received: result.events_received });
+  console.info("Meta " + event.event_name + " accepted", { events_received: result.events_received, has_fbc: Boolean(event.user_data.fbc) });
   return true;
 }
 
@@ -243,7 +243,8 @@ export async function saveMetaCheckoutAttribution(
       ...(meta?.consent === true
         ? {
             fbp: metaCookie(meta.fbp, "fbp") ?? null,
-            fbc: metaCookie(meta.fbc, "fbc") ?? null,
+            fbc: metaCookie(meta.fbc, "fbc") ??
+              metaCookie(request.headers.get("cookie")?.match(/(?:^|;\s*)_fbc=([^;]+)/)?.[1], "fbc") ?? null,
             client_ip_address: ip && isIP(ip) ? ip : null,
             client_user_agent: request.headers.get("user-agent")?.slice(0, 1024) ?? null,
           }
@@ -340,7 +341,7 @@ export async function deliverMetaPurchase(
       .eq("order_id", orderId)
       .eq("claimed_at", claimedAt);
     if (sentError) throw sentError;
-    console.info("Meta Purchase accepted", { events_received: result.events_received });
+    console.info("Meta Purchase accepted", { events_received: result.events_received, has_fbc: Boolean(event.user_data.fbc) });
     return { status: "sent", events_received: result.events_received };
   } catch {
     if (claimed) {

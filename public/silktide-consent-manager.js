@@ -607,6 +607,9 @@ class SilktideConsentManager {
       }
     });
 
+    // Only explicit button actions call batchUpdateConsents. Restoration does not.
+    this.config.onConsentDecision?.(consentStates);
+
     // If no changes, return early
     if (!hasChanges) {
       return false;

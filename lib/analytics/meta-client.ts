@@ -33,19 +33,42 @@ export function metaPixelId(): string | null {
 }
 
 function cookie(name: string): string | undefined {
-  return document.cookie
-    .split(";")
-    .map((part) => part.trim())
-    .find((part) => part.startsWith(`${name}=`))
-    ?.slice(name.length + 1);
+  try {
+    return document.cookie.split(";").map(part => part.trim())
+      .find(part => part.startsWith(name + "="))?.slice(name.length + 1);
+  } catch { return undefined; }
 }
 
-function captureClickId() {
-  const fbclid = new URL(window.location.href).searchParams.get("fbclid");
-  if (!fbclid || !/^[A-Za-z0-9_-]{1,800}$/.test(fbclid)) return;
-  const existing = metaCookie(cookie("_fbc"), "fbc");
-  if (existing?.endsWith(`.${fbclid}`)) return;
-  document.cookie = `_fbc=fb.1.${Date.now()}.${fbclid}; Path=/; Max-Age=7776000; SameSite=Lax${window.location.protocol === "https:" ? "; Secure" : ""}`;
+// Read the landing URL only AFTER marketing consent. The original navigation
+// entry can survive a same-document route change that stripped the query.
+const clickState = new WeakMap<Document, { fbc?: string; withdrawn?: boolean }>();
+
+function captureClickId(): string | undefined {
+  if (readSilktideMarketingConsent() !== "granted") return undefined;
+  const prior = clickState.get(document);
+  if (prior?.withdrawn) return undefined;
+  const page = new URL(window.location.href);
+  const cookieValue = metaCookie(cookie("_fbc"), "fbc");
+  const existing = prior?.fbc ?? cookieValue;
+  let click = page.searchParams.get("fbclid");
+  if (!prior && !click) {
+    const navigation = window.performance?.getEntriesByType?.("navigation")[0];
+    if (navigation?.name) {
+      const entry = new URL(navigation.name, page.origin);
+      if (entry.origin === page.origin && isStorefrontMetaPage(entry.pathname))
+        click = entry.searchParams.get("fbclid");
+    }
+  }
+  if (!prior) clickState.set(document, {});
+  if (!click || !/^[A-Za-z0-9_-]{1,800}$/.test(click)) return existing;
+  if (existing?.endsWith("." + click)) return existing;
+  const memoryFbc = "fb.1." + Date.now() + "." + click;
+  clickState.set(document, { fbc: memoryFbc });
+  try {
+    document.cookie = "_fbc=" + memoryFbc + "; Path=/; Max-Age=7776000; SameSite=Lax" +
+      (page.protocol === "https:" ? "; Secure" : "");
+  } catch { /* In-app browsers may block cookie storage. Keep only in this document. */ }
+  return memoryFbc;
 }
 
 function ensurePixel(products: Product[]): Fbq | null {
@@ -130,12 +153,14 @@ export function trackMetaCart(added?: MetaItem[]) {
     const path = window.location.pathname;
     if (added ? !(isStorefrontMetaPage(path) || path === "/cart" || path === "/checkout")
               : path !== "/checkout") return;
+    const fbc = captureClickId();
     void fetch("/api/analytics/meta/cart", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         consent: true,
         eventId: crypto.randomUUID(),
+        ...(fbc ? { fbc } : {}),
         ...(added ? { added: added.map(({ item_id, quantity }) => ({ item_id, quantity })) } : {}),
       }),
       keepalive: true,
@@ -152,11 +177,11 @@ export function metaCheckoutAttribution(): MetaAttribution {
     readSilktideMarketingConsent() !== "granted"
   )
     return { consent: false };
-  captureClickId();
+  const fbc = captureClickId();
   return {
     consent: true,
     fbp: metaCookie(cookie("_fbp"), "fbp"),
-    fbc: metaCookie(cookie("_fbc"), "fbc"),
+    fbc,
   };
 }
 
@@ -166,6 +191,8 @@ export function suspendMetaPixel() {
 }
 
 export function revokeMetaConsent() {
+  // Never resurrect the landing identifier after withdrawal in this document.
+  clickState.set(document, { withdrawn: true });
   suspendMetaPixel();
   const hostname = window.location.hostname;
   const domains = [
@@ -174,7 +201,9 @@ export function revokeMetaConsent() {
     ...(hostname.endsWith(".fasthaus.ae") ? ["; Domain=fasthaus.ae"] : []),
   ];
   for (const name of ["_fbp", "_fbc"]) {
-    for (const domain of domains)
-      document.cookie = `${name}=; Path=/; Max-Age=0; SameSite=Lax${domain}`;
+    for (const domain of domains) {
+      try { document.cookie = `${name}=; Path=/; Max-Age=0; SameSite=Lax${domain}`; }
+      catch { /* Storage is blocked. */ }
+    }
   }
 }

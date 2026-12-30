@@ -1,9 +1,16 @@
+import { promptDecided, promptOpened } from "./prompt-metrics";
+
 type PromptCallbacks = { onPromptOpen?: () => void; onPromptClose?: () => void };
 
 export function initializeSilktide(onConsentChange: () => void, callbacks: PromptCallbacks = {}) {
   window.silktideConsentManager?.init({
     eventName: "stcm_consent_update",
     ...callbacks,
+    onPromptOpen() {
+      callbacks.onPromptOpen?.();
+      promptOpened();
+    },
+    onConsentDecision: promptDecided,
     backdrop: { show: true },
     icon: { position: "bottomLeft" },
     prompt: { position: "bottomRight", showRejectNonEssentialButton: false },

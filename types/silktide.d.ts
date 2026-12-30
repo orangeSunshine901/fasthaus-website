@@ -12,6 +12,7 @@ type SilktideConsentType = {
 };
 
 type SilktideConsentManagerConfig = {
+  onConsentDecision?: (choices: Record<string, boolean>) => void;
   onPromptOpen?: () => void;
   onPromptClose?: () => void;
   backdrop?: { show?: boolean };
