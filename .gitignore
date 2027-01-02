@@ -49,3 +49,6 @@ next-env.d.ts
 
 # Generated consent-aware standalone game analytics bundle
 /public/game-test/analytics.js
+
+# Responsive product gallery derivatives
+/public/product-views/

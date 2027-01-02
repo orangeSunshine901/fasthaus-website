@@ -16,8 +16,8 @@
     "images:portraits": "node scripts/generate-gallery-portraits.mjs",
     "images:mobile": "node --experimental-strip-types scripts/generate-mobile-gallery.mjs",
     "seo:check": "node scripts/seo-check.mjs",
-    "predev": "node scripts/build-after-hours-analytics.mjs",
-    "prebuild": "node scripts/build-after-hours-analytics.mjs"
+    "predev": "node scripts/build-after-hours-analytics.mjs && node --experimental-strip-types scripts/build-product-gallery.mjs",
+    "prebuild": "node scripts/build-after-hours-analytics.mjs && node --experimental-strip-types scripts/build-product-gallery.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.4.0",
