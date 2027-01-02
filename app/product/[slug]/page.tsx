@@ -67,7 +67,7 @@ export default async function ProductPage({
     <ShopLayout>
       <JsonLd data={[productJsonLd(product, category), breadcrumbJsonLd(breadcrumbs)]} />
       <div className="relative bg-white pb-16 md:pb-24">
-        <div className="mx-auto max-w-[1240px] px-5 md:px-6 lg:px-8">
+        <div className="container-page">
           <PDPClient
             key={initialVariant.id}
             product={product}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ShoppingCart } from "lucide-react";
 import { Spinner } from "@/components/ui/spinner";
@@ -8,7 +9,7 @@ import { getVariantImage, type Product, type ProductVariant } from "@/lib/data/p
 import { useCartStore } from "@/lib/store/cart";
 import DirhamPrice from "@/components/ui/DirhamPrice";
 import ProductGallery from "@/components/product/pdp/ProductGallery";
-import PurchaseRow from "@/components/product/pdp/PurchaseRow";
+import PurchaseRow, { ProductDetails } from "@/components/product/pdp/PurchaseRow";
 import ProductTabs, { type ProductTab } from "@/components/product/pdp/ProductTabs";
 import { capture } from "@/lib/analytics/client";
 import { analyticsEvents } from "@/lib/analytics/events";
@@ -28,9 +29,8 @@ export default function PDPClient({
   const selectedVariant = product.variants.find(
     (variant) => variant.id === (searchParams.get("variant") ?? initialVariantId)
   ) ?? product.variants[0];
-  const [activeImage, setActiveImage] = useState(0);
-  const galleryRef = useRef<HTMLDivElement>(null);
-  const [galleryPassed, setGalleryPassed] = useState(false);
+  const purchaseRef = useRef<HTMLDivElement>(null);
+  const [purchasePassed, setPurchasePassed] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [activeTab, setActiveTab] = useState<ProductTab>("materials");
 
@@ -43,13 +43,13 @@ export default function PDPClient({
   const drawerOpen = useCartStore((s) => s.drawerOpen);
 
   useEffect(() => {
-    const gallery = galleryRef.current;
-    if (!gallery) return;
-    // Keep the mobile purchase bar clear of the photo and both gallery controls.
+    const actions = purchaseRef.current;
+    if (!actions) return;
+    // Show the shortcut only when the purchase controls have scrolled away.
     const observer = new IntersectionObserver(([entry]) => {
-      setGalleryPassed(entry.boundingClientRect.bottom <= 0);
+      setPurchasePassed(entry.boundingClientRect.bottom <= 0);
     });
-    observer.observe(gallery);
+    observer.observe(actions);
     return () => observer.disconnect();
   }, []);
 
@@ -119,25 +119,15 @@ export default function PDPClient({
   }
 
   async function handleBuyNow() {
-    const addingItem = addSelectedItem(quantity);
-    closeDrawer();
-    router.push("/checkout");
-    await addingItem;
-  }
-
-  // Hero shortcut: one of the selected colour, then checkout, where the quantity can be
-  // changed. A colour already in the cart is not added again, so its quantity stays put.
-  async function handleQuickBuy() {
-    const inCart = useCartStore.getState().items.some((item) => item.id === selectedVariant.id);
-    const addingItem = inCart ? Promise.resolve(true) : addSelectedItem(1);
-    closeDrawer();
-    router.push("/checkout");
-    return addingItem;
+    if (await addSelectedItem(quantity)) {
+      closeDrawer();
+      router.push("/checkout");
+    }
   }
 
   function handleVariantChange(variant: ProductVariant) {
-    setActiveImage(0);
-    setQuantity((current) => Math.min(current, variant.stock));
+    if (variant.id === selectedVariant.id) return;
+    setQuantity((current) => Math.max(1, Math.min(current, variant.stock)));
     const url = new URL(window.location.href);
     url.searchParams.set("variant", variant.id);
     // Let Next.js sync the URL with its router, including Back from checkout.
@@ -156,40 +146,35 @@ export default function PDPClient({
 
   return (
     <div className="flex flex-col gap-8 lg:gap-12">
-      <div ref={galleryRef}>
-        <ProductGallery
-          images={selectedVariant.images}
-          name={product.name}
-          description={product.designStory}
-          variants={product.variants}
-          selectedVariant={selectedVariant}
-          activeIndex={activeImage}
-          onVariantChange={handleVariantChange}
-          onQuickBuy={handleQuickBuy}
-          onSelect={(index) => {
-            setActiveImage(index);
-            capture(analyticsEvents.productImageViewed, {
-              product_id: product.id,
-              image_index: index,
-            });
-          }}
-        />
+      <div>
+        <nav aria-label="Breadcrumb" className="flex items-center gap-2 py-3 text-[13px] text-[var(--color-text-secondary)] md:py-5">
+          <Link href="/" className="hover:underline">Home</Link>
+          <span aria-hidden="true">/</span>
+          <Link href="/collection" className="hover:underline">Collection</Link>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page" className="font-semibold text-[var(--color-text-primary)]">{product.name}</span>
+        </nav>
+        <div className="grid min-w-0 items-start gap-4 md:grid-cols-[minmax(0,1.32fr)_minmax(310px,1fr)] md:gap-7 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-12 xl:gap-16">
+          <ProductGallery key={selectedVariant.id} productId={product.id} name={product.name} variant={selectedVariant} />
+          <PurchaseRow
+            product={product}
+            selectedVariant={selectedVariant}
+            onVariantChange={handleVariantChange}
+            quantity={quantity}
+            onQuantityChange={setQuantity}
+            actionsRef={purchaseRef}
+            busy={adding}
+            error={cartError}
+            onAddToCart={handleAddToCart}
+            onBuyNow={handleBuyNow}
+          />
+        </div>
       </div>
-      <PurchaseRow
-        product={product}
-        selectedVariant={selectedVariant}
-        quantity={quantity}
-        onQuantityChange={setQuantity}
-        addOnsTotal={0}
-        busy={adding}
-        error={cartError}
-        onAddToCart={handleAddToCart}
-        onBuyNow={handleBuyNow}
-      />
+      <ProductDetails product={product} />
       <div className="scroll-mt-28">
         <ProductTabs product={product} activeTab={activeTab} onTabChange={setActiveTab} />
       </div>
-      {galleryPassed && !drawerOpen && (
+      {purchasePassed && !drawerOpen && selectedVariant.stock > 0 && (
         <div
           aria-label="Quick purchase"
           className="sticky bottom-0 z-40 -mx-5 flex items-center gap-4 border-t border-[var(--color-border)] bg-white px-5 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] md:hidden"

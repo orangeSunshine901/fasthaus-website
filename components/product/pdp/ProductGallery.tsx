@@ -1,333 +1,201 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import Image from "next/image";
-import Link from "next/link";
-import { ArrowLeft, ArrowRight } from "lucide-react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Tooltip } from "radix-ui";
+import Image, { getImageProps } from "next/image";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import useEmblaCarousel from "embla-carousel-react";
-import MobileGalleryImage from "./MobileGalleryImage";
-import HeroQuickBuy from "./HeroQuickBuy";
-import GalleryPreview from "./GalleryPreview";
-import type { ProductCarouselImage, ProductVariant } from "@/lib/data/products";
-import { MOBILE_HIDDEN_IMAGE } from "@/lib/data/mobile-gallery";
+import { ArrowLeft, ArrowRight, Lightbulb, LightbulbOff, Maximize2 } from "lucide-react";
+import { Dialog } from "radix-ui";
+import { capture } from "@/lib/analytics/client";
+import { analyticsEvents } from "@/lib/analytics/events";
+import { getProductGallery } from "@/lib/data/product-gallery";
+import type { ProductVariant } from "@/lib/data/products";
+import PhotoViewer from "./PhotoViewer";
+import styles from "./ProductGallery.module.css";
 
-type Props = {
-  images: ProductCarouselImage[];
-  name: string;
-  description: string;
-  variants: ProductVariant[];
-  selectedVariant: ProductVariant;
-  activeIndex: number;
-  onSelect: (index: number) => void;
-  onVariantChange: (variant: ProductVariant) => void;
-  onQuickBuy: () => Promise<boolean>;
-};
+type Props = { productId: string; name: string; variant: ProductVariant };
 
-// If the hero image never reports a load (e.g. a failed request), reveal anyway.
-const REVEAL_FALLBACK_MS = 2500;
-
-function formatCounter(value: number) {
-  return String(value).padStart(2, "0");
-}
-
-function createArrowCursor(direction: "left" | "right", color: "black" | "white") {
-  const paths =
-    direction === "left"
-      ? '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>'
-      : '<path d="m12 5 7 7-7 7"/><path d="M5 12h14"/>';
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
-  return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 16 16, ${direction === "left" ? "w-resize" : "e-resize"}`;
-}
-
-export default function ProductGallery({
-  images,
-  name,
-  description,
-  variants,
-  selectedVariant,
-  activeIndex,
-  onSelect,
-  onVariantChange,
-  onQuickBuy,
-}: Props) {
-  const [emblaRef, emblaApi] = useEmblaCarousel({
-    loop: images.length > 1,
-    watchDrag: (_, event) => {
-      if ("touches" in event && event.touches.length > 1) return false;
-      return !(
-        event.target instanceof Element && event.target.closest('[data-gallery-zoomed="true"]')
-      );
-    },
+export default function ProductGallery({ productId, name, variant }: Props) {
+  const photos = getProductGallery(variant);
+  const [viewport, api] = useEmblaCarousel({
+    loop: photos.length > 1,
+    watchDrag: (_, event) => !("touches" in event && event.touches.length > 1),
   });
-  const reducedMotion = useReducedMotion();
-  const activeImage = images[activeIndex] ?? images[0];
-  const uiTheme = activeImage?.uiTheme ?? "dark";
-  const cursorColor = uiTheme === "light" ? "white" : "black";
-  // The first hero image eases in once it has actually loaded; the quick-buy text follows.
-  const [heroLoaded, setHeroLoaded] = useState(false);
-  const revealed = heroLoaded || !!reducedMotion;
+  const [index, setIndex] = useState(0);
+  const [expanded, setExpanded] = useState(false);
+  const strip = useRef<HTMLDivElement>(null);
+  const photo = photos[index];
+  const switchTo = photo.switchTo;
+  const title = `${name} in ${variant.color}`;
+  const current = `${index + 1} / ${photos.length}`;
 
   useEffect(() => {
-    if (heroLoaded) return;
-    const timer = window.setTimeout(() => setHeroLoaded(true), REVEAL_FALLBACK_MS);
-    return () => window.clearTimeout(timer);
-  }, [heroLoaded]);
-
-  const imageAlt = (index: number) =>
-    `${name} lamp in ${selectedVariant.color}, view ${index + 1} of ${images.length}`;
-
-  const scrollPrev = useCallback(() => emblaApi?.scrollPrev(), [emblaApi]);
-  const scrollNext = useCallback(() => emblaApi?.scrollNext(), [emblaApi]);
-
-  useEffect(() => {
-    if (!emblaApi) return;
-    const handleSelect = () => onSelect(emblaApi.selectedScrollSnap());
-    emblaApi.on("select", handleSelect);
-    return () => {
-      emblaApi.off("select", handleSelect);
+    if (!api) return;
+    const onSelect = () => {
+      const next = api.selectedScrollSnap();
+      setIndex(next);
+      capture(analyticsEvents.productImageViewed, {
+        product_id: productId,
+        variant_id: variant.id,
+        image_index: next,
+        source: "product_detail",
+      });
     };
-  }, [emblaApi, onSelect]);
+    api.on("select", onSelect);
+    return () => {
+      api.off("select", onSelect);
+    };
+  }, [api, productId, variant.id]);
 
-  // Keep the carousel in sync when the active image changes outside of a swipe
-  // (e.g. a variant switch resets the index to 0).
   useEffect(() => {
-    if (!emblaApi) return;
-    if (emblaApi.selectedScrollSnap() !== activeIndex) {
-      emblaApi.scrollTo(activeIndex);
+    const container = strip.current;
+    const thumb = container?.children[index] as HTMLElement | undefined;
+    if (!container || !thumb) return;
+    if (
+      thumb.offsetLeft < container.scrollLeft ||
+      thumb.offsetLeft + thumb.offsetWidth > container.scrollLeft + container.clientWidth
+    ) {
+      container.scrollLeft = thumb.offsetLeft - (container.clientWidth - thumb.offsetWidth) / 2;
     }
-  }, [emblaApi, activeIndex]);
+  }, [index]);
+
+  function select(next: number, instant = false) {
+    const jump =
+      instant || expanded || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    api?.scrollTo((next + photos.length) % photos.length, jump);
+  }
+
+  function keys(event: KeyboardEvent) {
+    if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+      event.preventDefault();
+      select(index + (event.key === "ArrowRight" ? 1 : -1));
+    }
+  }
+
+  const arrows = photos.length > 1 && (
+    <>
+      <button type="button" aria-label="Previous photo" onClick={() => select(index - 1)}>
+        <ArrowLeft aria-hidden size={20} />
+      </button>
+      <span className={styles.count} aria-hidden>
+        {current}
+      </span>
+      <button type="button" aria-label="Next photo" onClick={() => select(index + 1)}>
+        <ArrowRight aria-hidden size={20} />
+      </button>
+    </>
+  );
 
   return (
-    <div
-      className="product-hero relative left-1/2 w-screen -translate-x-1/2"
-      data-ui-theme={uiTheme}
-    >
-      <div className="relative aspect-[864/1147] overflow-hidden md:aspect-auto md:h-[clamp(540px,calc(100svh-44px),840px)]">
-        <nav
-          aria-label="Breadcrumb"
-          className="absolute inset-x-0 top-14 z-30 mx-auto flex max-w-[1240px] items-center gap-2.5 px-5 py-4 text-[13.5px] md:top-28 md:px-6 lg:px-8"
-        >
-          <Link
-            href="/"
-            className="font-medium text-[var(--hero-ui-muted)] transition-colors hover:text-[var(--color-accent-amber)]"
-          >
-            Home
-          </Link>
-          <span className="text-[var(--hero-ui-subtle)]">/</span>
-          <Link
-            href="/collection"
-            className="font-medium text-[var(--hero-ui-muted)] transition-colors hover:text-[var(--color-accent-amber)]"
-          >
-            Collection
-          </Link>
-          <span className="text-[var(--hero-ui-subtle)]">/</span>
-          <span aria-current="page" className="font-semibold text-[var(--hero-ui-color)]">
-            {name}
-          </span>
-        </nav>
-
-        <div ref={emblaRef} className="relative h-full overflow-hidden">
-          <div className="flex h-full touch-pan-y md:opacity-0">
-            {images.map((image, index) => (
-              <div
-                key={image.src}
-                className="relative h-full min-w-0 flex-[0_0_100%]"
-                aria-hidden={index !== activeIndex}
-              >
-                <div className="h-full md:hidden">
-                  <MobileGalleryImage
-                    key={image.mobileSrc ?? image.src}
-                    src={image.mobileSrc ?? image.src}
-                    desktopSrc={image.src}
-                    unoptimized={image.unoptimized}
-                    alt={imageAlt(index)}
-                    priority={index === 0}
-                    active={index === activeIndex}
-                  />
-                </div>
-                <picture className="relative hidden h-full md:block">
-                  <source media="(max-width: 767px)" srcSet={MOBILE_HIDDEN_IMAGE} />
-                  <Image
-                    src={image.src}
-                    unoptimized={image.unoptimized}
-                    alt={imageAlt(index)}
-                    width={2880}
-                    height={1496}
-                    sizes="(max-width: 440px) 100vw, (max-width: 767px) 440px, 100vw"
-                    loading={index === 0 ? "eager" : "lazy"}
-                    className="absolute inset-0 mx-auto h-full w-full max-w-[440px] object-contain md:max-w-none md:object-cover"
-                  />
-                </picture>
-              </div>
-            ))}
-          </div>
-
-          {activeImage && (
-            <motion.div
-              className="pointer-events-none absolute inset-0 hidden md:block"
-              aria-hidden="true"
-              initial={reducedMotion ? false : { opacity: 0, scale: 1.04 }}
-              animate={revealed ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 1.04 }}
-              transition={{
-                opacity: { duration: 0.9, ease: "easeOut" },
-                scale: { duration: 1.4, ease: [0.2, 0.8, 0.2, 1] },
-              }}
-            >
-              <AnimatePresence initial={false} mode="sync">
-                <motion.div
-                  key={activeImage.src}
-                  className="pointer-events-none absolute inset-0 hidden md:block"
-                  aria-hidden="true"
-                  initial={reducedMotion ? false : { opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: reducedMotion ? 0 : 0.4, ease: "easeInOut" }}
-                >
-                  <picture className="relative block h-full">
-                    <source media="(max-width: 767px)" srcSet={MOBILE_HIDDEN_IMAGE} />
-                    <Image
-                      src={activeImage.src}
-                      unoptimized={activeImage.unoptimized}
-                      alt=""
-                      width={2880}
-                      height={1496}
-                      sizes="(max-width: 440px) 100vw, (max-width: 767px) 440px, 100vw"
-                      loading="eager"
-                      onLoad={() => setHeroLoaded(true)}
-                      className="absolute inset-0 mx-auto h-full w-full max-w-[440px] object-contain [animation:none] md:max-w-none md:object-cover"
-                    />
-                  </picture>
-                </motion.div>
-              </AnimatePresence>
-            </motion.div>
-          )}
-
-          {images.length > 1 && (
-            <>
-              <div
-                className="absolute inset-y-0 left-0 z-10 hidden w-1/2 md:block"
-                style={{ cursor: createArrowCursor("left", cursorColor) }}
-                onClick={scrollPrev}
-                aria-hidden="true"
-              />
-              <div
-                className="absolute inset-y-0 right-0 z-10 hidden w-1/2 md:block"
-                style={{ cursor: createArrowCursor("right", cursorColor) }}
-                onClick={scrollNext}
-                aria-hidden="true"
-              />
-            </>
-          )}
-        </div>
-
-        <HeroQuickBuy
-          name={name}
-          description={description}
-          price={selectedVariant.price}
-          uiTheme={uiTheme}
-          revealed={revealed}
-          onBuyNow={onQuickBuy}
-        />
-
-        {images.length > 1 && (
-          <>
-            <div className="pointer-events-none absolute inset-x-0 top-1/2 z-40 flex -translate-y-1/2 items-center justify-between px-[6px] md:inset-x-auto md:right-10 md:top-auto md:bottom-10 md:translate-y-0 md:rounded-full md:bg-white/95 md:px-1">
-              <button
-                type="button"
-                onClick={scrollPrev}
-                aria-label="Previous image"
-                className="pointer-events-auto grid h-11 w-11 place-items-center rounded-full text-[var(--hero-ui-color)] outline-none transition-opacity hover:opacity-60 focus-visible:ring-2 focus-visible:ring-offset-2 md:h-10 md:w-10 md:text-[var(--color-text-primary)] pointer-coarse:min-h-11 pointer-coarse:min-w-11"
-              >
-                <ArrowLeft size={20} strokeWidth={1.5} aria-hidden="true" />
-              </button>
-              <span
-                className="hidden min-w-12 text-center text-xs font-medium tabular-nums tracking-[0.08em] text-[var(--color-text-primary)] md:block"
-                aria-hidden="true"
-              >
-                {formatCounter(activeIndex + 1)} / {formatCounter(images.length)}
-              </span>
-              <button
-                type="button"
-                onClick={scrollNext}
-                aria-label="Next image"
-                className="pointer-events-auto grid h-11 w-11 place-items-center rounded-full text-[var(--hero-ui-color)] outline-none transition-opacity hover:opacity-60 focus-visible:ring-2 focus-visible:ring-offset-2 md:h-10 md:w-10 md:text-[var(--color-text-primary)] pointer-coarse:min-h-11 pointer-coarse:min-w-11"
-              >
-                <ArrowRight size={20} strokeWidth={1.5} aria-hidden="true" />
-              </button>
-            </div>
-
-            <p className="sr-only" aria-live="polite" aria-atomic="true">
-              {selectedVariant.color}: image {activeIndex + 1} of {images.length}
-            </p>
-          </>
-        )}
-      </div>
-      <div className="flex flex-col gap-4 border-b border-[var(--color-border)] px-5 py-4 md:contents">
-        <GalleryPreview
-          images={images}
-          name={name}
-          color={selectedVariant.color}
-          activeIndex={activeIndex}
-          onSelect={(index) => emblaApi?.scrollTo(index)}
-        />
-        <div className="flex items-center justify-between gap-4 md:contents">
-          <p
-            className="min-w-0 text-sm leading-5 text-[var(--color-text-secondary)] md:hidden"
-            aria-live="polite"
-          >
-            Colour
-            <br />
-            <span className="font-semibold text-[var(--color-text-primary)]">
-              {selectedVariant.color}
-            </span>
-          </p>
-          <Tooltip.Provider delayDuration={0}>
-            <div
-              role="group"
-              aria-label="Choose lamp color"
-              className="glass-backdrop z-20 flex shrink-0 items-center gap-1 rounded-full border border-white/60 px-1 py-1 md:absolute md:left-8 md:top-1/2 md:-translate-y-1/2 md:flex-col md:gap-2 md:px-1.5 md:py-3"
-            >
-              {variants.map((variant) => (
-                <Tooltip.Root key={variant.id}>
-                  <Tooltip.Trigger asChild>
-                    <button
-                      type="button"
-                      onClick={() => onVariantChange(variant)}
-                      className="grid h-11 w-11 place-items-center rounded-full transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent-amber)] focus-visible:ring-offset-2 md:h-8 md:w-8 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
-                      aria-label={`View ${name} in ${variant.color}`}
-                      aria-pressed={selectedVariant.id === variant.id}
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="h-7 w-7 rounded-full border-2 border-white"
-                        style={{
-                          backgroundColor: variant.colorHex,
-                          boxShadow:
-                            selectedVariant.id === variant.id
-                              ? "0 0 0 2px var(--color-accent-amber)"
-                              : "0 0 0 1px var(--color-border)",
-                        }}
+    <Dialog.Root open={expanded} onOpenChange={setExpanded}>
+      <section
+        aria-label={`${title} photos`}
+        aria-roledescription="carousel"
+        className={styles.gallery}
+        onKeyDown={keys}
+      >
+        <div className={styles.stage}>
+          <div className={styles.viewport} ref={viewport}>
+            <div className={styles.track}>
+              {photos.map((item, i) => {
+                // Inactive slides reuse thumbnails until selected.
+                const small = i !== index && i !== 0;
+                // Keep the same mobile sources as the former full-width gallery.
+                const mobile =
+                  !small &&
+                  getImageProps({
+                    src: item.mobileSrc,
+                    alt: "",
+                    width: 864,
+                    height: 1147,
+                    sizes: "(max-width: 440px) 100vw, 440px",
+                    unoptimized: item.mobileOptimized,
+                  }).props;
+                return (
+                  <div
+                    className={styles.slide}
+                    data-studio={item.light}
+                    data-portrait={item.portraitLead || undefined}
+                    key={item.src}
+                    aria-hidden={index !== i}
+                  >
+                    <picture>
+                      {mobile && (
+                        <source
+                          media="(max-width:767px)"
+                          sizes={mobile.sizes}
+                          srcSet={mobile.srcSet ?? mobile.src}
+                        />
+                      )}
+                      <Image
+                        src={item.src}
+                        alt={`${title}, ${item.label}`}
+                        fill
+                        draggable={false}
+                        unoptimized={!small && item.unoptimized}
+                        sizes={
+                          small
+                            ? "64px"
+                            : "(min-width:1280px) 1200px, (min-width:768px) 94vw, 100vw"
+                        }
+                        loading={i === 0 ? "eager" : "lazy"}
+                        fetchPriority={i === 0 ? "high" : "auto"}
                       />
-                    </button>
-                  </Tooltip.Trigger>
-                  <Tooltip.Portal>
-                    <Tooltip.Content
-                      side="right"
-                      sideOffset={10}
-                      className="z-50 rounded-md bg-[var(--color-text-primary)] px-2.5 py-1.5 text-xs font-medium text-white shadow-md"
-                    >
-                      {variant.color}
-                      <Tooltip.Arrow className="fill-[var(--color-text-primary)]" />
-                    </Tooltip.Content>
-                  </Tooltip.Portal>
-                </Tooltip.Root>
+                    </picture>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+          {switchTo !== undefined && (
+            <button
+              type="button"
+              className={styles.light}
+              role="switch"
+              aria-label="Show lamp lit"
+              aria-checked={photo.light === "on"}
+              onClick={() => select(switchTo, true)}
+            >
+              <span className={styles.toggle} aria-hidden>
+                <span>
+                  {photo.light === "on" ? <Lightbulb size={14} /> : <LightbulbOff size={14} />}
+                </span>
+              </span>
+              Light {photo.light}
+            </button>
+          )}
+          <Dialog.Trigger asChild>
+            <button type="button" aria-label="Enlarge photo" className={styles.expand}>
+              <Maximize2 size={18} aria-hidden />
+            </button>
+          </Dialog.Trigger>
+        </div>
+        <span className="sr-only" aria-live="polite" aria-atomic="true">
+          {current} · {photo.label}
+        </span>
+        {photos.length > 1 && (
+          <div className={styles.controls}>
+            <div ref={strip} className={styles.thumbs}>
+              {photos.map((item, i) => (
+                <button
+                  type="button"
+                  aria-label={`Show photo ${i + 1}, ${item.label}`}
+                  key={item.src}
+                  aria-current={i === index ? "true" : undefined}
+                  onClick={() => select(i, true)}
+                >
+                  <span>
+                    <Image src={item.src} fill sizes="64px" alt="" draggable={false} />
+                  </span>
+                </button>
               ))}
             </div>
-          </Tooltip.Provider>
-        </div>
-      </div>
-    </div>
+            <div className={styles.arrows}>{arrows}</div>
+          </div>
+        )}
+      </section>
+      <PhotoViewer title={title} photo={photo} onKeyDown={keys} current={current}>
+        {arrows}
+      </PhotoViewer>
+    </Dialog.Root>
   );
 }

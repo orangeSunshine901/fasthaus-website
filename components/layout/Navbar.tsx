@@ -129,16 +129,9 @@ export default function Navbar({ revealOnFirstScroll = false }: { revealOnFirstS
   const isLegalPage = pathname === "/legal" || pathname.startsWith("/legal/");
   const isProductPage = pathname.startsWith("/product/");
   const aboutMainNavHidden = isAboutPage && hiddenMainNavPath === pathname;
-  const usesHeroOverlay =
-    pathname === "/" ||
-    isAboutPage ||
-    pathname === "/contact" ||
-    isProductPage;
-  const desktopTextColor = isCollection
-    ? "var(--color-text-primary)"
-    : isProductPage
-      ? "var(--product-nav-color)"
-      : "#FFFDF5";
+  const shopNav = isCollection || isProductPage;
+  const usesHeroOverlay = isHomePage || isAboutPage || isContactPage;
+  const desktopTextColor = shopNav ? "var(--color-text-primary)" : "#FFFDF5";
   const homeMobileOverlay = isHomePage && !homeHeroPassed;
   const floatingNavItems = [
     { name: "collection", link: "/collection", megaMenu: <CollectionMegaMenuContent /> },
@@ -252,11 +245,8 @@ export default function Navbar({ revealOnFirstScroll = false }: { revealOnFirstS
 
       <header
         ref={headerRef}
-        data-product-nav={isProductPage ? "" : undefined}
         className={cn(
-          isProductPage
-            ? "absolute top-11 z-40 w-full border-transparent bg-transparent md:h-24"
-            : isHomePage
+          isHomePage
               ? cn(
                   "z-40 w-full transition-[background-color,border-color,box-shadow] duration-200",
                   homeHeroPassed
@@ -270,7 +260,7 @@ export default function Navbar({ revealOnFirstScroll = false }: { revealOnFirstS
                     isAboutPage ? "sticky top-0 md:relative" : "relative"
                   )
                 : cn("z-40 w-full", isLegalPage ? "relative" : "sticky top-0"),
-          isCollection && "border-b border-[var(--color-border)] bg-white",
+          shopNav && "border-b border-[var(--color-border)] bg-white",
           aboutMainNavHidden && "md:pointer-events-none md:opacity-0"
         )}
       >
@@ -284,7 +274,7 @@ export default function Navbar({ revealOnFirstScroll = false }: { revealOnFirstS
           >
             <Menu
               size={22}
-              style={{ color: isProductPage ? "var(--product-nav-color)" : homeMobileOverlay ? "#FFFDF5" : "var(--color-text-primary)" }}
+              style={{ color: homeMobileOverlay ? "#FFFDF5" : "var(--color-text-primary)" }}
             />
           </button>
           <Link
@@ -297,65 +287,43 @@ export default function Navbar({ revealOnFirstScroll = false }: { revealOnFirstS
                 homeMobileOverlay ? "/fasthaus-logo-final-ivory.svg" : "/fasthaus-logo-final.svg"
               }
               alt="Fasthaus"
-              width={isCollection ? 120 : 100}
-              height={isCollection ? 24 : 20}
-              className={isProductPage ? "product-nav-dark-logo" : undefined}
+              width={shopNav ? 120 : 100}
+              height={shopNav ? 24 : 20}
               style={{ aspectRatio: "8230.08 / 1656.08", height: "auto" }}
               preload
             />
-            {isProductPage && (
-              <Image
-                src="/fasthaus-logo-final-ivory.svg"
-                alt="Fasthaus"
-                width={100}
-                height={20}
-                className="product-nav-light-logo"
-                style={{ aspectRatio: "8230.08 / 1656.08", height: "auto" }}
-              />
-            )}
           </Link>
           <CartBadge
             size={22}
-            className={isProductPage ? "text-[var(--product-nav-color)]" : homeMobileOverlay ? "text-[#FFFDF5]" : "text-[var(--color-text-primary)]"}
+            className={homeMobileOverlay ? "text-[#FFFDF5]" : "text-[var(--color-text-primary)]"}
           />
         </div>
 
         {/* Desktop nav — logo | links | icons */}
         <div
           data-home-reveal-item={revealOnFirstScroll ? "" : undefined}
-          className={cn("relative mx-auto hidden h-16 w-full md:flex", isCollection ? "max-w-[1280px]" : "xl:max-w-[1240px] xl:translate-y-8")}
+          className={cn("relative mx-auto hidden h-16 w-full md:flex", shopNav ? "max-w-[1280px]" : "xl:max-w-[1240px] xl:translate-y-8")}
         >
           {/* Glass background layer — clipped separately so the blur doesn't leak past the rounded corners on hover-triggered repaints */}
           <div
             aria-hidden="true"
-            hidden={isCollection}
+            hidden={shopNav}
             className="glass-surface pointer-events-none absolute inset-0 overflow-hidden xl:rounded-[24px]"
           />
           <div
-            className={cn("relative flex h-full w-full items-center justify-center px-8", isCollection && "md:max-lg:px-6")}
+            className={cn("relative flex h-full w-full items-center justify-center px-8", shopNav && "md:max-lg:px-6")}
             style={{ color: desktopTextColor }}
           >
-            <div className={cn("flex h-full w-full items-center justify-between", !isCollection && "max-w-[1148px]")}>
+            <div className={cn("flex h-full w-full items-center justify-between", !shopNav && "max-w-[1148px]")}>
               <Link href="/" className="flex flex-1 items-center justify-start">
                 <Image
-                  src={isCollection ? "/fasthaus-logo-final.svg" : "/fasthaus-logo-final-ivory.svg"}
+                  src={shopNav ? "/fasthaus-logo-final.svg" : "/fasthaus-logo-final-ivory.svg"}
                   alt="Fasthaus"
                   width={128}
                   height={26}
-                  className={isProductPage ? "product-nav-light-logo" : undefined}
                   style={{ aspectRatio: "8230.08 / 1656.08", height: "auto" }}
                   preload
                 />
-                {isProductPage && (
-                  <Image
-                    src="/fasthaus-logo-final.svg"
-                    alt="Fasthaus"
-                    width={128}
-                    height={26}
-                    className="product-nav-dark-logo"
-                    style={{ aspectRatio: "8230.08 / 1656.08", height: "auto" }}
-                  />
-                )}
               </Link>
 
               {/* Center links */}
@@ -422,7 +390,7 @@ export default function Navbar({ revealOnFirstScroll = false }: { revealOnFirstS
 
               {/* Right icons */}
               <div className="flex flex-1 items-center justify-end">
-                <div className={cn("flex w-24 items-center gap-6", isCollection ? "justify-end" : "justify-center")}>
+                <div className={cn("flex w-24 items-center gap-6", shopNav ? "justify-end" : "justify-center")}>
                   {/* <Link href="/shop" aria-label="Search" className="inline-flex h-6 w-6 items-center justify-center">
                   <Search size={22} className="transition-opacity hover:opacity-70" />
                 </Link> */}
